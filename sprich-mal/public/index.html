@@ -41,6 +41,7 @@ pre{white-space:pre-wrap;font:inherit;background:var(--card);border-radius:18px;
 <select id="level" aria-label="Level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select></header>
 <div class="stage"><div id="face" role="img" aria-label="Karakter Lena"><i class="brow"></i><i class="brow"></i><i class="eye"></i><i class="eye"></i><i id="mouth"></i></div></div>
 <div class="moods"><button data-m="lembut" aria-pressed="true">🌷 Lembut<small>Sabar dan nyemangatin</small></button><button data-m="pemarah" aria-pressed="false">🔥 Pemarah<small>Ngedumel tapi peduli</small></button></div>
+<button id="live" style="width:100%;background:var(--b);color:#fff;margin-bottom:12px">📞 Mulai ngobrol live</button>
 <div id="chat"></div><div id="status" aria-live="polite"></div>
 <button id="end">✨ Selesai dan bikin recap</button><h2>Recap</h2><div id="recaps"></div>
 <div class="bar"><div><button id="mic" aria-label="Bicara">🎤</button><input id="text" placeholder="Tulis pakai bahasa Jerman…"><button id="send">Kirim</button></div></div>
@@ -62,13 +63,30 @@ async function send(){
   busy=false;
 }
 $('send').onclick=send;$('text').onkeydown=e=>{if(e.key==='Enter')send()};
-$('mic').onclick=()=>{
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){$('status').textContent='Browser ini belum bisa pakai mic. Coba Chrome, atau ketik.';return}
-  player.pause();const r=new SR();r.lang='de-DE';
-  r.onresult=e=>{$('text').value=e.results[0][0].transcript;send()};
-  r.onerror=()=>$('status').textContent='Mic gagal, cek izin mic.';
-  r.onend=()=>$('mic').textContent='🎤';r.start();$('mic').textContent='👂';
+let rec=null;
+$('mic').onclick=async()=>{
+  if(rec){if(rec.state==='recording')rec.stop();return}
+  if(busy)return;
+  if(!navigator.mediaDevices||!window.MediaRecorder){$('status').textContent='Buka link ini di Chrome atau Safari, jangan dari dalam WhatsApp/Instagram.';return}
+  player.pause();
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const chunks=[];rec=new MediaRecorder(stream,{audioBitsPerSecond:32000});
+    rec.ondataavailable=e=>chunks.push(e.data);
+    rec.onstop=()=>{
+      stream.getTracks().forEach(t=>t.stop());$('mic').textContent='🎤';$('status').textContent='Lagi didengerin…';
+      const blob=new Blob(chunks,{type:rec.mimeType}),f=new FileReader();rec=null;
+      f.onload=async()=>{
+        try{const {text}=await api('stt',{audio:f.result.split(',')[1],mime:blob.type});
+          if(!text){$('status').textContent='Nggak kedengeran, coba lagi.';return}
+          $('text').value=text;send();
+        }catch(e){$('status').textContent=e.message||'Gagal baca suara.'}
+      };
+      f.readAsDataURL(blob);
+    };
+    rec.start();$('mic').textContent='⏹';$('status').textContent='Ngomong aja, tekan ⏹ kalau udah.';
+    const r=rec;setTimeout(()=>{if(r.state==='recording')r.stop()},20000);
+  }catch(e){rec=null;$('status').textContent='Mic ditolak. Izinkan mikrofon di pengaturan browser.'}
 };
 function show(){$('recaps').textContent='';saved.forEach(r=>add('pre',`${r.date}\n${r.summary}\n\nKosakata:\n${[].concat(r.vocab).join('\n')}\n\nKoreksi:\n${[].concat(r.mistakes).join('\n')}\n\nBesok: ${r.next}`,'recaps'))}
 $('end').onclick=async()=>{
@@ -87,7 +105,7 @@ function sync(){
 }
 const data=new Uint8Array(512);
 (function move(){
-  let v=0;const on=!player.paused&&!player.ended;
+  let v=0;const on=(!player.paused&&!player.ended)||(ctx&&ctx.currentTime<nextT);
   if(on&&an){an.getByteTimeDomainData(data);v=Math.sqrt(data.reduce((a,x)=>a+(x-128)**2,0)/512)/40}
   $('mouth').style.height=6+Math.min(v,1)*30+'px';$('face').classList.toggle('talk',on);
   requestAnimationFrame(move);
@@ -98,6 +116,59 @@ document.querySelectorAll('.moods button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.moods button').forEach(x=>x.setAttribute('aria-pressed',x===b));
 });
 document.addEventListener('click',sync,{once:true});
+let ws=null,stream,mic,proc,nextT=0,playing=[],me='',ai='';
+function hush(){playing.forEach(x=>{try{x.stop()}catch(e){}});playing=[];nextT=0}
+function flush(){
+  if(me){history.push({role:'user',text:me});add('p',me,'chat','me')}
+  if(ai){history.push({role:'ai',text:ai});add('p',ai,'chat')}
+  me=ai='';
+}
+function hang(msg){
+  if(!ws)return;const w=ws;ws=null;w.close();flush();hush();
+  proc&&proc.disconnect();mic&&mic.context.close();stream&&stream.getTracks().forEach(t=>t.stop());proc=mic=stream=null;
+  $('live').textContent='📞 Mulai ngobrol live';$('status').textContent=msg||'Telepon selesai. Bisa bikin recap.';
+}
+function listen(w){
+  const C=window.AudioContext||window.webkitAudioContext,c=new C();
+  mic=c.createMediaStreamSource(stream);proc=c.createScriptProcessor(4096,1,1);
+  proc.onaudioprocess=e=>{
+    if(w.readyState!==1)return;
+    const f=e.inputBuffer.getChannelData(0),step=c.sampleRate/16000,out=new Int16Array(Math.floor(f.length/step));
+    for(let i=0;i<out.length;i++)out[i]=Math.max(-1,Math.min(1,f[Math.floor(i*step)]))*32767;
+    w.send(JSON.stringify({realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:btoa(String.fromCharCode(...new Uint8Array(out.buffer)))}}}));
+  };
+  mic.connect(proc);proc.connect(c.destination);
+}
+function play(b64){
+  const bin=atob(b64),n=bin.length/2,buf=ctx.createBuffer(1,n,24000),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++){const v=bin.charCodeAt(2*i)|bin.charCodeAt(2*i+1)<<8;d[i]=(v>32767?v-65536:v)/32768}
+  const src=ctx.createBufferSource();src.buffer=buf;src.connect(an);
+  nextT=Math.max(nextT,ctx.currentTime);src.start(nextT);nextT+=buf.duration;playing.push(src);
+}
+$('live').onclick=async()=>{
+  if(ws){hang();return}
+  if(busy)return;busy=true;sync();player.pause();$('status').textContent='Nyambungin…';
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const {token,model}=await api('token',{level:$('level').value});
+    const w=ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(token));
+    $('live').textContent='⏹ Tutup telepon';
+    w.onopen=()=>w.send(JSON.stringify({setup:{model}}));
+    w.onmessage=async e=>{
+      const m=JSON.parse(typeof e.data==='string'?e.data:await e.data.text());
+      if(ws!==w)return;
+      if(m.setupComplete){listen(w);$('status').textContent='Tersambung. Ngomong aja!'}
+      const c=m.serverContent;if(!c)return;
+      if(c.interrupted)hush();
+      me+=c.inputTranscription?.text||'';ai+=c.outputTranscription?.text||'';
+      (c.modelTurn?.parts||[]).forEach(p=>p.inlineData&&play(p.inlineData.data));
+      if(c.turnComplete)flush();
+    };
+    w.onclose=e=>{if(ws===w)hang('Sambungan putus: '+(e.reason||e.code))};
+  }catch(e){stream&&stream.getTracks().forEach(t=>t.stop());$('status').textContent='Gagal nyambung: '+e.message}
+  busy=false;
+};
+document.querySelectorAll('.moods button').forEach(b=>b.addEventListener('click',()=>hang()));
 show();
 new MutationObserver(()=>$('chat').lastChild?.scrollIntoView({block:'center'})).observe($('chat'),{childList:true});
 </script></html>

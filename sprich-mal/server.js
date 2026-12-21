@@ -43,6 +43,23 @@ const routes={
     return json('Buat recap latihan Jerman dalam bahasa Indonesia; nilai hanya ucapan role user. JSON: {"summary":"...","vocab":["kata = arti"],"mistakes":["salah -> benar"],"next":"..."}',
       [{role:'user',parts:[{text:JSON.stringify(history.slice(-40)).slice(0,12000)}]}]);
   },
+  async stt({audio,mime}){
+    return json('Tulis persis ucapan bahasa Jerman di rekaman ini, jangan diperbaiki. Kalau tidak ada ucapan, kosongkan. JSON: {"text":"..."}',
+      [{role:'user',parts:[{inlineData:{mimeType:String(mime).split(';')[0],data:String(audio)}}]}]);
+  },
+  async token({level,mood}){
+    const m=moodOf(mood),at=ms=>new Date(Date.now()+ms).toISOString();
+    const model='models/'+(process.env.LIVE_MODEL||'gemini-4-live');
+    const r=await fetch('https://generativelanguage.googleapis.com/v1alpha/auth_tokens',{method:'POST',
+      headers:{'content-type':'application/json','x-goog-api-key':KEY},
+      body:JSON.stringify({uses:1,expireTime:at(10*60000),newSessionExpireTime:at(60000),bidiGenerateContentSetup:{model,
+        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:m.voice}}}},
+        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Level pelajar ${String(level).slice(0,2)}. Ini telepon: jawab pendek dalam bahasa Jerman. Kalau dia salah, ulangi kalimat yang benar secara natural.`}]},
+        inputAudioTranscription:{},outputAudioTranscription:{}}})});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error?.message||r.status);
+    return {token:j.name,model};
+  },
   async tts({text,mood}){
     const p=await gemini(TTS,{contents:[{role:'user',parts:[{text:String(text).slice(0,500),speech_metadata:{style:moodOf(mood).style}}]}],
       generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:moodOf(mood).voice}}}});
@@ -61,8 +78,8 @@ async function handler(req,res){
   if(limited(ip)||overDaily())return send(429,'{"error":"Kebanyakan request, coba lagi nanti."}');
   let raw='';
   if(req.body!==undefined)raw=typeof req.body==='string'?req.body:JSON.stringify(req.body);
-  else for await(const c of req){raw+=c;if(raw.length>30000)break}
-  if(raw.length>30000)return send(413,'{}');
+  else for await(const c of req){raw+=c;if(raw.length>(fn==='stt'?3000000:30000))break}
+  if(raw.length>(fn==='stt'?3000000:30000))return send(413,'{}');
   try{send(200,JSON.stringify(await routes[fn](JSON.parse(raw))))}
   catch(e){console.error(e.message);send(500,'{"error":"AI lagi bermasalah, coba lagi."}')}
 }
