@@ -1,50 +1,48 @@
 <!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sprich mal mit Lena</title>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff6ee;--card:#fff;--ink:#2b2140;--sub:#7a6f8c;--a:#ff6b57;--b:#7b5cff}
-@media(prefers-color-scheme:dark){:root{--bg:#17122a;--card:#251e3f;--ink:#f4f0ff;--sub:#ada3c8}}
-*{box-sizing:border-box}
-body{font:500 16px/1.5 Nunito,system-ui,sans-serif;max-width:620px;margin:auto;padding:16px 16px 140px;background:var(--bg);color:var(--ink)}
-header{display:flex;gap:12px;align-items:center;margin-bottom:12px}
-.ava{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b));display:grid;place-items:center;font-size:28px}
-h1{font-size:1.4rem;margin:0}header small{color:var(--sub);display:block}header select{margin-left:auto}
-button,input,select{font:inherit;border:0;border-radius:999px;padding:11px 16px;background:var(--card);color:var(--ink);box-shadow:0 2px 10px #0000001c}
-button{cursor:pointer;font-weight:800;transition:transform .15s}button:active{transform:scale(.94)}
-#chat{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:30vh}
-#chat:empty::after{content:"Sapa Lena dulu: \201EHallo, wie geht\2019s?\201C";color:var(--sub);margin:12vh auto;text-align:center}
-#chat p{margin:0;max-width:85%;padding:11px 15px;border-radius:20px 20px 20px 5px;background:var(--card);white-space:pre-wrap;box-shadow:0 2px 10px #00000014;animation:pop .25s}
-#chat p.me{align-self:flex-end;border-radius:20px 20px 5px 20px;background:linear-gradient(135deg,var(--a),var(--b));color:#fff}
-#chat p button{padding:4px 12px;background:var(--bg)}
+:root{--bg:#f6f4ff;--card:#fff;--ink:#1d1735;--sub:#736d8c;--a:#6c4cf1;--soft:#e7e1ff}
+body[data-mood=pemarah]{--a:#ef4438;--soft:#ffe0da}
+@media(prefers-color-scheme:dark){:root{--bg:#120f22;--card:#1e1a34;--ink:#f3f1ff;--sub:#a7a1c2;--soft:#2b2352}body[data-mood=pemarah]{--soft:#4a1d24}}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:500 15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+.app{height:100%;height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center}h1{font-size:1.25rem;margin:0}header small{display:block;color:var(--sub);font-size:.8rem}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:0;border-radius:999px;padding:11px 16px;box-shadow:0 4px 14px #2a1a6614}
+button{cursor:pointer;font-weight:800;transition:transform .15s}button:active{transform:scale(.95)}:focus-visible{outline:3px solid var(--a)}
+.stage{flex:none;height:min(30vh,240px);min-height:160px;border-radius:32px;display:grid;place-items:center;background:radial-gradient(circle,var(--card) 0 18%,var(--soft) 75%);transition:background .4s;overflow:hidden}
+#face{width:210px;height:132px;border-radius:66px;background:#fff;border:12px solid var(--a);position:relative;box-shadow:0 0 0 14px #ffffff55,0 18px 30px #2a1a6633;animation:float 3s ease-in-out infinite}
+.eye{position:absolute;top:36px;left:54px;width:17px;height:23px;border-radius:50%;background:#1d1735;animation:blink 4s infinite}.eye+.eye{left:115px}
+.brow{position:absolute;top:21px;left:50px;width:26px;height:5px;border-radius:3px;background:#1d1735;opacity:0}.brow+.brow{left:110px}
+#mouth{position:absolute;left:50%;top:70px;width:30px;height:6px;margin-left:-15px;background:#1d1735;border-radius:8px 8px 22px 22px}
+[data-mood=pemarah] .brow,.kesal .brow{opacity:1;transform:rotate(20deg)}[data-mood=pemarah] .brow+.brow,.kesal .brow+.brow{transform:rotate(-20deg)}
+.senang .eye{height:11px;border-radius:12px 12px 0 0}.kaget .eye{height:29px;top:31px}.think .eye{transform:translate(5px,-7px)}
+.talk{animation:talk .6s ease-out infinite!important}
+@keyframes talk{0%{box-shadow:0 0 0 4px #ffffffaa}100%{box-shadow:0 0 0 30px #ffffff00}}@keyframes float{50%{transform:translateY(-6px)}}@keyframes blink{95%{transform:scaleY(.1)}}
+.moods{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--card);border-radius:999px}
+.moods button{box-shadow:none;padding:8px;color:var(--sub)}.moods [aria-pressed=true]{background:var(--a);color:#fff}
+#chat{flex:1;min-height:60px;overflow-y:auto;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#chat:empty::after{content:"Tekan tombol telepon, lalu bilang \201EHallo!\201C";margin:auto;color:var(--sub);text-align:center}
+#chat p{margin:0;max-width:86%;padding:10px 15px;background:var(--card);border-radius:20px 20px 20px 6px;white-space:pre-wrap;animation:pop .25s}
+#chat p.me{align-self:flex-end;background:var(--a);color:#fff;border-radius:20px 20px 6px 20px}#chat p button{padding:3px 12px;background:var(--soft)}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#status{color:var(--sub);min-height:1.5em;margin:8px 4px}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
-.bar div{max-width:596px;margin:auto;display:flex;gap:8px}
-#text{flex:1;min-width:0}#send{background:var(--a);color:#fff}
-pre{white-space:pre-wrap;font:inherit;background:var(--card);border-radius:18px;padding:14px}
-.stage{background:linear-gradient(#efe9ff,#ffe9e4);border-radius:28px;padding:22px;display:grid;place-items:center;margin-bottom:12px;position:sticky;top:8px;z-index:2}
-#face{width:210px;height:130px;border-radius:65px;background:#fff;border:12px solid var(--b);position:relative;animation:float 3s ease-in-out infinite;transition:border-color .3s}
-.eye{position:absolute;top:36px;left:54px;width:17px;height:22px;border-radius:50%;background:#221a35;animation:blink 4s infinite}.eye+.eye{left:115px}
-.brow{position:absolute;top:22px;left:50px;width:26px;height:5px;border-radius:3px;background:#221a35;opacity:0}.brow+.brow{left:110px}
-#mouth{position:absolute;left:50%;top:70px;width:28px;height:6px;margin-left:-14px;background:#221a35;border-radius:0 0 20px 20px}
-[data-mood=pemarah] #face{border-color:#ff4d3d}[data-mood=pemarah] .brow,.kesal .brow{opacity:1;transform:rotate(20deg)}
-[data-mood=pemarah] .brow+.brow,.kesal .brow+.brow{transform:rotate(-20deg)}
-.senang .eye{height:11px;border-radius:12px 12px 0 0}.kaget .eye{height:28px;top:32px}
-.talk{animation:talk .5s ease-in-out infinite!important}.think .eye{transform:translate(5px,-7px)}
-@keyframes float{50%{transform:translateY(-6px)}}@keyframes talk{50%{transform:rotate(2deg) scale(1.04)}}@keyframes blink{95%{transform:scaleY(.1)}}
-.moods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.moods button{border-radius:20px;text-align:left;color:#fff;background:var(--b);opacity:.45}.moods [data-m=pemarah]{background:#ff4d3d}.moods [aria-pressed=true]{opacity:1}
-.moods small{display:block;font-weight:500}
+#status{text-align:center;color:var(--sub);font-size:.85rem;min-height:1.3em}
+#live{background:var(--a);color:#fff;padding:15px;font-size:1.05rem}
+.bar{display:flex;gap:8px}#text{flex:1;min-width:0}
+details{text-align:center;color:var(--sub)}summary{cursor:pointer;font-weight:800}
+.panel{max-height:30vh;overflow:auto;text-align:left;color:var(--ink);padding-top:8px}#end{width:100%}pre{white-space:pre-wrap;font:inherit;background:var(--card);border-radius:18px;padding:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
-<header><div><h1>Lena</h1><small>Teman ngobrol AI dari Berlin</small></div>
-<select id="level" aria-label="Level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select></header>
+<main class="app">
+<header><div><h1>Lena</h1><small>Teman ngobrol AI dari Berlin</small></div><select id="level" aria-label="Level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select></header>
 <div class="stage"><div id="face" role="img" aria-label="Karakter Lena"><i class="brow"></i><i class="brow"></i><i class="eye"></i><i class="eye"></i><i id="mouth"></i></div></div>
-<div class="moods"><button data-m="lembut" aria-pressed="true">🌷 Lembut<small>Sabar dan nyemangatin</small></button><button data-m="pemarah" aria-pressed="false">🔥 Pemarah<small>Ngedumel tapi peduli</small></button></div>
-<button id="live" style="width:100%;background:var(--b);color:#fff;margin-bottom:12px">📞 Mulai ngobrol live</button>
+<div class="moods"><button data-m="lembut" aria-pressed="true">🌷 Lembut</button><button data-m="pemarah" aria-pressed="false">🔥 Pemarah</button></div>
 <div id="chat"></div><div id="status" aria-live="polite"></div>
-<button id="end">✨ Selesai dan bikin recap</button><h2>Recap</h2><div id="recaps"></div>
-<div class="bar"><div><button id="mic" aria-label="Bicara">🎤</button><input id="text" placeholder="Tulis pakai bahasa Jerman…"><button id="send">Kirim</button></div></div>
+<button id="live">📞 Mulai ngobrol live</button>
+<div class="bar"><button id="mic" aria-label="Bicara">🎤</button><input id="text" placeholder="Atau ketik di sini…"><button id="send">Kirim</button></div>
+<details><summary>Recap latihan</summary><div class="panel"><button id="end">✨ Selesai dan bikin recap</button><div id="recaps"></div></div></details>
+</main>
 <script>
 const $=i=>document.getElementById(i),player=new Audio();let history=[],busy=false;
 let saved=[];try{saved=JSON.parse(localStorage.recaps||'[]')}catch(e){}
@@ -170,5 +168,5 @@ $('live').onclick=async()=>{
 };
 document.querySelectorAll('.moods button').forEach(b=>b.addEventListener('click',()=>hang()));
 show();
-new MutationObserver(()=>$('chat').lastChild?.scrollIntoView({block:'center'})).observe($('chat'),{childList:true});
+new MutationObserver(()=>$('chat').lastChild?.scrollIntoView({block:'nearest'})).observe($('chat'),{childList:true});
 </script></html>
