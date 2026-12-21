@@ -31,7 +31,7 @@ function wav(pcm,rate){
 }
 const routes={
   async chat({history,level}){
-    return json(`${PERSONA}\nLevel pelajar: ${String(level).slice(0,2)}; sesuaikan kosakata. Balas 1-3 kalimat Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. JSON: {"reply":"...","fix":"string, boleh kosong"}`,
+    return json(`${PERSONA}\nLevel pelajar: ${String(level).slice(0,2)}; sesuaikan kosakata. Balas 1-3 kalimat Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. Kata benda Jerman wajib huruf besar. Abaikan huruf besar/kecil dan tanda baca di awal atau akhir kalimat. Koreksi hanya yang benar-benar salah; kalau ragu, kosongkan fix. JSON: {"reply":"...","fix":"string, boleh kosong"}`,
       history.slice(-20).map(m=>({role:m.role==='ai'?'model':'user',parts:[{text:String(m.text).slice(0,500)}]})));
   },
   async recap({history}){
