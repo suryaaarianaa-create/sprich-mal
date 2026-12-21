@@ -1,0 +1,50 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprich mal mit Lena</title>
+<style>
+:root{color-scheme:light dark}body{font:16px/1.45 system-ui,sans-serif;max-width:600px;margin:auto;padding:16px}
+h1{background:#14387f;color:#fff;border-bottom:6px solid #ffcc1f;border-radius:8px;padding:12px}
+button,input,select{font:inherit;padding:9px 12px;border-radius:6px;border:1px solid #888}
+p,pre{border:1px solid #8886;border-radius:8px;padding:10px;white-space:pre-wrap}.me{margin-left:15%;border-color:#ffcc1f}
+</style>
+<h1>Ngobrol sama Lena</h1>
+<select id="level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select>
+<div id="chat"></div><div id="status"></div>
+<button id="mic">🎤 Bicara</button> <input id="text" placeholder="Ketik bahasa Jerman"> <button id="send">Kirim</button>
+<p><button id="end">Selesai dan bikin recap</button></p><h2>Recap</h2><div id="recaps"></div>
+<script>
+const $=i=>document.getElementById(i),player=new Audio();let history=[],busy=false;
+let saved=[];try{saved=JSON.parse(localStorage.recaps||'[]')}catch(e){}
+function add(tag,text,box,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;$(box).append(e);return e}
+async function api(n,b){const r=await fetch('/api/'+n,{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function say(text){try{const {audio}=await api('tts',{text});player.src='data:audio/wav;base64,'+audio;await player.play()}catch(e){$('status').textContent='Suara belum bisa diputar. Tekan 🔊 lagi.'}}
+async function send(){
+  const t=$('text').value.trim();if(!t||busy)return;busy=true;$('status').textContent='Lena lagi mikir…';
+  const next=[...history,{role:'user',text:t}];
+  try{
+    const r=await api('chat',{history:next,level:$('level').value});
+    history=[...next,{role:'ai',text:r.reply}];$('text').value='';$('status').textContent='';
+    add('p',t,'chat','me');const p=add('p',r.reply+(r.fix?'\n\n💡 '+r.fix:'')+'\n','chat');
+    const b=document.createElement('button');b.textContent='🔊';b.onclick=()=>say(r.reply);p.append(b);say(r.reply);
+  }catch(e){$('status').textContent=e.message}
+  busy=false;
+}
+$('send').onclick=send;$('text').onkeydown=e=>{if(e.key==='Enter')send()};
+$('mic').onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$('status').textContent='Browser ini belum bisa pakai mic. Coba Chrome, atau ketik.';return}
+  player.pause();const r=new SR();r.lang='de-DE';
+  r.onresult=e=>{$('text').value=e.results[0][0].transcript;send()};
+  r.onerror=()=>$('status').textContent='Mic gagal, cek izin mic.';
+  r.onend=()=>$('mic').textContent='🎤 Bicara';r.start();$('mic').textContent='Mendengarkan…';
+};
+function show(){$('recaps').textContent='';saved.forEach(r=>add('pre',`${r.date}\n${r.summary}\n\nKosakata:\n${[].concat(r.vocab).join('\n')}\n\nKoreksi:\n${[].concat(r.mistakes).join('\n')}\n\nBesok: ${r.next}`,'recaps'))}
+$('end').onclick=async()=>{
+  if(busy||!history.length)return;busy=true;$('status').textContent='Bikin recap…';
+  try{const r=await api('recap',{history});saved.unshift({...r,date:new Date().toLocaleDateString('id-ID')});
+    try{localStorage.recaps=JSON.stringify(saved.slice(0,60))}catch(e){}
+    history=[];$('chat').textContent='';$('status').textContent='';show();
+  }catch(e){$('status').textContent=e.message}
+  busy=false;
+};
+show();
+</script></html>
