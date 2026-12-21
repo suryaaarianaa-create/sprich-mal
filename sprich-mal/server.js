@@ -12,6 +12,13 @@ const MOODS={
   pemarah:{voice:'Kore',persona:'Mode pemarah: gampang kesal, ngedumel, sarkas lucu ("Boah, echt jetzt?"), tapi diam-diam peduli. Jangan menghina orangnya atau berkata kasar.',style:'grumpy, annoyed, impatient, expressive sighs, casual spontaneous speech'}
 };
 const moodOf=m=>Object.hasOwn(MOODS,m)?MOODS[m]:MOODS.lembut;
+const LEVELS={
+  A1:'A1: kalimat sangat pendek (maks 6 kata), kosakata paling dasar, Präsens saja, bicara pelan. Penjelasan bahasa Indonesia tanpa istilah grammar.',
+  A2:'A2: kalimat pendek dan sederhana, topik sehari-hari, boleh Perfekt. Penjelasan bahasa Indonesia sederhana.',
+  B1:'B1: kalimat natural dengan weil/dass, kecepatan normal pelan. Penjelasan bahasa Indonesia boleh menyebut istilah grammar.',
+  B2:'B2: bicara natural seperti penutur asli, idiom dan Konjunktiv II boleh. Penjelasan bahasa Indonesia detail dengan nuansa.'
+};
+const levelOf=l=>LEVELS[l]||LEVELS.A1;
 const hits=new Map();
 function limited(ip){const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);return a.length>12}
 let dayKey='',dayCount=0;
@@ -36,7 +43,7 @@ function wav(pcm,rate){
 }
 const routes={
   async chat({history,level,mood}){
-    return json(`${PERSONA}\n${moodOf(mood).persona}\nLevel pelajar: ${String(level).slice(0,2)}; sesuaikan kosakata. Balas 1-3 kalimat Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. Kata benda Jerman wajib huruf besar. Abaikan huruf besar/kecil dan tanda baca di awal atau akhir kalimat. Koreksi hanya yang benar-benar salah; kalau ragu, kosongkan fix. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia. JSON: {"reply":"...","fix":"string, boleh kosong","emotion":"senang|kesal|kaget|biasa"}`,
+    return json(`${PERSONA}\n${moodOf(mood).persona}\nIkuti level ini dengan ketat: ${levelOf(level)} Balas 1-3 kalimat Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. Kata benda Jerman wajib huruf besar. Abaikan huruf besar/kecil dan tanda baca di awal atau akhir kalimat. Koreksi hanya yang benar-benar salah; kalau ragu, kosongkan fix. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia. JSON: {"reply":"...","fix":"string, boleh kosong","emotion":"senang|kesal|kaget|biasa"}`,
       history.slice(-20).map(m=>({role:m.role==='ai'?'model':'user',parts:[{text:String(m.text).slice(0,500)}]})));
   },
   async recap({history}){
@@ -54,7 +61,7 @@ const routes={
       headers:{'content-type':'application/json','x-goog-api-key':KEY},
       body:JSON.stringify({uses:1,expireTime:at(10*60000),newSessionExpireTime:at(60000),bidiGenerateContentSetup:{model,
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:m.voice}}}},
-        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Level pelajar ${String(level).slice(0,2)}. Ini telepon: jawab pendek dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia.`}]},
+        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Ikuti level ini dengan ketat: ${levelOf(level)} Ini telepon: jawab pendek dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia.`}]},
         inputAudioTranscription:{},outputAudioTranscription:{}}})});
     const j=await r.json();
     if(!r.ok)throw new Error(j.error?.message||r.status);
@@ -81,7 +88,7 @@ async function handler(req,res){
   else for await(const c of req){raw+=c;if(raw.length>(fn==='stt'?3000000:30000))break}
   if(raw.length>(fn==='stt'?3000000:30000))return send(413,'{}');
   try{send(200,JSON.stringify(await routes[fn](JSON.parse(raw))))}
-  catch(e){console.error(e.message);send(500,'{"error":"AI lagi bermasalah, coba lagi."}')}
+  catch(e){console.error(e.message);send(500,JSON.stringify({error:fn==='token'?'Live gagal: '+String(e.message).slice(0,200):'AI lagi bermasalah, coba lagi.'}))}
 }
 module.exports=handler;
 if(require.main===module)http.createServer(handler).listen(process.env.PORT||3000,()=>console.log('jalan'));
