@@ -57,8 +57,8 @@ async function send(){
   try{
     const r=await api('chat',{history:next,level:$('level').value});
     history=[...next,{role:'ai',text:r.reply}];$('text').value='';$('status').textContent='';
-    add('p',t,'chat','me');$('face').className=r.emotion||'';const p=add('p',r.reply+(r.fix?'\n\n💡 '+r.fix:'')+'\n','chat');
-    const b=document.createElement('button');b.textContent='🔊';b.onclick=()=>say(r.reply);p.append(b);say(r.reply);
+    add('p',t,'chat','me');$('face').className=r.emotion||'';const p=add('p',r.reply+'\n','chat');
+    const b=document.createElement('button');b.textContent='🔊';const spoken=(r.fix?r.fix+' … ':'')+r.reply;b.onclick=()=>say(spoken);p.append(b);say(spoken);
   }catch(e){$('status').textContent=e.message;$('face').className=''}
   busy=false;
 }

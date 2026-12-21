@@ -54,14 +54,14 @@ const routes={
       headers:{'content-type':'application/json','x-goog-api-key':KEY},
       body:JSON.stringify({uses:1,expireTime:at(10*60000),newSessionExpireTime:at(60000),bidiGenerateContentSetup:{model,
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:m.voice}}}},
-        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Level pelajar ${String(level).slice(0,2)}. Ini telepon: jawab pendek dalam bahasa Jerman. Kalau dia salah, ulangi kalimat yang benar secara natural.`}]},
+        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Level pelajar ${String(level).slice(0,2)}. Ini telepon: jawab pendek dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi.`}]},
         inputAudioTranscription:{},outputAudioTranscription:{}}})});
     const j=await r.json();
     if(!r.ok)throw new Error(j.error?.message||r.status);
     return {token:j.name,model};
   },
   async tts({text,mood}){
-    const p=await gemini(TTS,{contents:[{role:'user',parts:[{text:String(text).slice(0,500),speech_metadata:{style:moodOf(mood).style}}]}],
+    const p=await gemini(TTS,{contents:[{role:'user',parts:[{text:String(text).slice(0,900),speech_metadata:{style:moodOf(mood).style}}]}],
       generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:moodOf(mood).voice}}}});
     const d=p.find(x=>x.inlineData).inlineData;
     let buf=Buffer.from(d.data,'base64');
