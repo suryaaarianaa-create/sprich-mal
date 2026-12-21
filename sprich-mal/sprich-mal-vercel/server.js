@@ -1,0 +1,65 @@
+const http=require('http'),fs=require('fs'),path=require('path');
+const KEY=process.env.GEMINI_API_KEY;
+const CHAT=process.env.CHAT_MODEL||'gemini-3.5-flash-lite';
+const TTS=process.env.TTS_MODEL||'gemini-3.8-flash-lite-tts';
+const VOICE=process.env.VOICE||'Kore';
+
+// Ubah kepribadian AI di sini
+const PERSONA=`Kamu Lena, karakter AI: 27 tahun ceritanya, tinggal di Berlin, barista, suka kopi, sepeda, dan musik indie. Hangat, jahil sedikit, punya pendapat sendiri. Bicara Jerman santai seperti teman (du), pakai "ach so", "na ja", "echt?" seperlunya. Reaksi dulu, cerita sedikit, baru tanya; jangan seperti guru atau mesin. Kalau ditanya serius apakah kamu manusia, jujur bilang kamu AI.`;
+
+const hits=new Map();
+function limited(ip){const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);return a.length>12}
+let dayKey='',dayCount=0;
+function overDaily(){const d=new Date().toDateString();if(d!==dayKey){dayKey=d;dayCount=0}return ++dayCount>Number(process.env.DAILY_LIMIT||500)}
+
+async function gemini(model,body){
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {method:'POST',headers:{'content-type':'application/json','x-goog-api-key':KEY},body:JSON.stringify(body)});
+  const j=await r.json();
+  if(!r.ok)throw new Error(j.error?.message||r.status);
+  return j.candidates[0].content.parts;
+}
+async function json(system,contents){
+  const p=await gemini(CHAT,{systemInstruction:{parts:[{text:system}]},contents,generationConfig:{responseMimeType:'application/json'}});
+  return JSON.parse(p.map(x=>x.text||'').join(''));
+}
+function wav(pcm,rate){
+  const h=Buffer.alloc(44);h.write('RIFF');h.writeUInt32LE(36+pcm.length,4);h.write('WAVEfmt ',8);
+  h.writeUInt32LE(16,16);h.writeUInt16LE(1,20);h.writeUInt16LE(1,22);h.writeUInt32LE(rate,24);
+  h.writeUInt32LE(rate*2,28);h.writeUInt16LE(2,32);h.writeUInt16LE(16,34);h.write('data',36);h.writeUInt32LE(pcm.length,40);
+  return Buffer.concat([h,pcm]);
+}
+const routes={
+  async chat({history,level}){
+    return json(`${PERSONA}\nLevel pelajar: ${String(level).slice(0,2)}; sesuaikan kosakata. Balas 1-3 kalimat Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. JSON: {"reply":"...","fix":"string, boleh kosong"}`,
+      history.slice(-20).map(m=>({role:m.role==='ai'?'model':'user',parts:[{text:String(m.text).slice(0,500)}]})));
+  },
+  async recap({history}){
+    return json('Buat recap latihan Jerman dalam bahasa Indonesia; nilai hanya ucapan role user. JSON: {"summary":"...","vocab":["kata = arti"],"mistakes":["salah -> benar"],"next":"..."}',
+      [{role:'user',parts:[{text:JSON.stringify(history.slice(-40)).slice(0,12000)}]}]);
+  },
+  async tts({text}){
+    const p=await gemini(TTS,{contents:[{role:'user',parts:[{text:String(text).slice(0,500),speech_metadata:{style:'casual, warm, natural conversation, relaxed pace'}}]}],
+      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:VOICE}}}});
+    const d=p.find(x=>x.inlineData).inlineData;
+    let buf=Buffer.from(d.data,'base64');
+    if(buf.subarray(0,4).toString()!=='RIFF')buf=wav(buf,Number(/rate=(\d+)/.exec(d.mimeType)?.[1]||24000));
+    return {audio:buf.toString('base64')};
+  }
+};
+async function handler(req,res){
+  const send=(code,body,type='application/json')=>{res.writeHead(code,{'content-type':type});res.end(body)};
+  if(req.method==='GET')return send(200,fs.readFileSync(path.join(__dirname,'public/index.html')),'text/html; charset=utf-8');
+  const fn=req.url.replace('/api/','');
+  if(req.method!=='POST'||!Object.hasOwn(routes,fn))return send(404,'{}');
+  const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').pop().trim();
+  if(limited(ip)||overDaily())return send(429,'{"error":"Kebanyakan request, coba lagi nanti."}');
+  let raw='';
+  if(req.body!==undefined)raw=typeof req.body==='string'?req.body:JSON.stringify(req.body);
+  else for await(const c of req){raw+=c;if(raw.length>30000)break}
+  if(raw.length>30000)return send(413,'{}');
+  try{send(200,JSON.stringify(await routes[fn](JSON.parse(raw))))}
+  catch(e){console.error(e.message);send(500,'{"error":"AI lagi bermasalah, coba lagi."}')}
+}
+module.exports=handler;
+if(require.main===module)http.createServer(handler).listen(process.env.PORT||3000,()=>console.log('jalan'));
