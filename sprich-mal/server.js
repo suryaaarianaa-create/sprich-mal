@@ -47,7 +47,7 @@ const routes={
     return {audio:buf.toString('base64')};
   }
 };
-http.createServer(async(req,res)=>{
+async function handler(req,res){
   const send=(code,body,type='application/json')=>{res.writeHead(code,{'content-type':type});res.end(body)};
   if(req.method==='GET')return send(200,fs.readFileSync(path.join(__dirname,'public/index.html')),'text/html; charset=utf-8');
   const fn=req.url.replace('/api/','');
@@ -55,7 +55,11 @@ http.createServer(async(req,res)=>{
   const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').pop().trim();
   if(limited(ip)||overDaily())return send(429,'{"error":"Kebanyakan request, coba lagi nanti."}');
   let raw='';
-  for await(const c of req){raw+=c;if(raw.length>30000)return send(413,'{}')}
+  if(req.body!==undefined)raw=typeof req.body==='string'?req.body:JSON.stringify(req.body);
+  else for await(const c of req){raw+=c;if(raw.length>30000)break}
+  if(raw.length>30000)return send(413,'{}');
   try{send(200,JSON.stringify(await routes[fn](JSON.parse(raw))))}
   catch(e){console.error(e.message);send(500,'{"error":"AI lagi bermasalah, coba lagi."}')}
-}).listen(process.env.PORT||3000,()=>console.log('jalan di port',process.env.PORT||3000));
+}
+module.exports=handler;
+if(require.main===module)http.createServer(handler).listen(process.env.PORT||3000,()=>console.log('jalan'));
