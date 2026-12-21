@@ -36,7 +36,7 @@ function wav(pcm,rate){
 }
 const routes={
   async chat({history,level,mood}){
-    return json(`${PERSONA}\n${moodOf(mood).persona}\nLevel pelajar: ${String(level).slice(0,2)}; sesuaikan kosakata. Balas 1-3 kalimat Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. Kata benda Jerman wajib huruf besar. Abaikan huruf besar/kecil dan tanda baca di awal atau akhir kalimat. Koreksi hanya yang benar-benar salah; kalau ragu, kosongkan fix. JSON: {"reply":"...","fix":"string, boleh kosong","emotion":"senang|kesal|kaget|biasa"}`,
+    return json(`${PERSONA}\n${moodOf(mood).persona}\nLevel pelajar: ${String(level).slice(0,2)}; sesuaikan kosakata. Balas 1-3 kalimat Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. Kata benda Jerman wajib huruf besar. Abaikan huruf besar/kecil dan tanda baca di awal atau akhir kalimat. Koreksi hanya yang benar-benar salah; kalau ragu, kosongkan fix. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia. JSON: {"reply":"...","fix":"string, boleh kosong","emotion":"senang|kesal|kaget|biasa"}`,
       history.slice(-20).map(m=>({role:m.role==='ai'?'model':'user',parts:[{text:String(m.text).slice(0,500)}]})));
   },
   async recap({history}){
@@ -54,7 +54,7 @@ const routes={
       headers:{'content-type':'application/json','x-goog-api-key':KEY},
       body:JSON.stringify({uses:1,expireTime:at(10*60000),newSessionExpireTime:at(60000),bidiGenerateContentSetup:{model,
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:m.voice}}}},
-        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Level pelajar ${String(level).slice(0,2)}. Ini telepon: jawab pendek dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi.`}]},
+        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Level pelajar ${String(level).slice(0,2)}. Ini telepon: jawab pendek dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia.`}]},
         inputAudioTranscription:{},outputAudioTranscription:{}}})});
     const j=await r.json();
     if(!r.ok)throw new Error(j.error?.message||r.status);
