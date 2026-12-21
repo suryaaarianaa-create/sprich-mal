@@ -7,6 +7,11 @@ const VOICE=process.env.VOICE||'Kore';
 // Ubah kepribadian AI di sini
 const PERSONA=`Kamu Lena, karakter AI: 27 tahun ceritanya, tinggal di Berlin, barista, suka kopi, sepeda, dan musik indie. Hangat, jahil sedikit, punya pendapat sendiri. Bicara Jerman santai seperti teman (du), pakai "ach so", "na ja", "echt?" seperlunya. Reaksi dulu, cerita sedikit, baru tanya; jangan seperti guru atau mesin. Kalau ditanya serius apakah kamu manusia, jujur bilang kamu AI.`;
 
+const MOODS={
+  lembut:{voice:'Aoede',persona:'Mode lembut: sabar, manis, menyemangati, bicara pelan dan hangat.',style:'soft, gentle, warm, smiling, relaxed, natural pauses'},
+  pemarah:{voice:'Kore',persona:'Mode pemarah: gampang kesal, ngedumel, sarkas lucu ("Boah, echt jetzt?"), tapi diam-diam peduli. Jangan menghina orangnya atau berkata kasar.',style:'grumpy, annoyed, impatient, expressive sighs, casual spontaneous speech'}
+};
+const moodOf=m=>Object.hasOwn(MOODS,m)?MOODS[m]:MOODS.lembut;
 const hits=new Map();
 function limited(ip){const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);return a.length>12}
 let dayKey='',dayCount=0;
@@ -30,17 +35,17 @@ function wav(pcm,rate){
   return Buffer.concat([h,pcm]);
 }
 const routes={
-  async chat({history,level}){
-    return json(`${PERSONA}\nLevel pelajar: ${String(level).slice(0,2)}; sesuaikan kosakata. Balas 1-3 kalimat Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. Kata benda Jerman wajib huruf besar. Abaikan huruf besar/kecil dan tanda baca di awal atau akhir kalimat. Koreksi hanya yang benar-benar salah; kalau ragu, kosongkan fix. JSON: {"reply":"...","fix":"string, boleh kosong"}`,
+  async chat({history,level,mood}){
+    return json(`${PERSONA}\n${moodOf(mood).persona}\nLevel pelajar: ${String(level).slice(0,2)}; sesuaikan kosakata. Balas 1-3 kalimat Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. Kata benda Jerman wajib huruf besar. Abaikan huruf besar/kecil dan tanda baca di awal atau akhir kalimat. Koreksi hanya yang benar-benar salah; kalau ragu, kosongkan fix. JSON: {"reply":"...","fix":"string, boleh kosong","emotion":"senang|kesal|kaget|biasa"}`,
       history.slice(-20).map(m=>({role:m.role==='ai'?'model':'user',parts:[{text:String(m.text).slice(0,500)}]})));
   },
   async recap({history}){
     return json('Buat recap latihan Jerman dalam bahasa Indonesia; nilai hanya ucapan role user. JSON: {"summary":"...","vocab":["kata = arti"],"mistakes":["salah -> benar"],"next":"..."}',
       [{role:'user',parts:[{text:JSON.stringify(history.slice(-40)).slice(0,12000)}]}]);
   },
-  async tts({text}){
-    const p=await gemini(TTS,{contents:[{role:'user',parts:[{text:String(text).slice(0,500),speech_metadata:{style:'casual, warm, natural conversation, relaxed pace'}}]}],
-      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:VOICE}}}});
+  async tts({text,mood}){
+    const p=await gemini(TTS,{contents:[{role:'user',parts:[{text:String(text).slice(0,500),speech_metadata:{style:moodOf(mood).style}}]}],
+      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:moodOf(mood).voice}}}});
     const d=p.find(x=>x.inlineData).inlineData;
     let buf=Buffer.from(d.data,'base64');
     if(buf.subarray(0,4).toString()!=='RIFF')buf=wav(buf,Number(/rate=(\d+)/.exec(d.mimeType)?.[1]||24000));

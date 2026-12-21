@@ -1,31 +1,64 @@
-<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sprich mal mit Lena</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark}body{font:16px/1.45 system-ui,sans-serif;max-width:600px;margin:auto;padding:16px}
-h1{background:#14387f;color:#fff;border-bottom:6px solid #ffcc1f;border-radius:8px;padding:12px}
-button,input,select{font:inherit;padding:9px 12px;border-radius:6px;border:1px solid #888}
-p,pre{border:1px solid #8886;border-radius:8px;padding:10px;white-space:pre-wrap}.me{margin-left:15%;border-color:#ffcc1f}
+:root{--bg:#fff6ee;--card:#fff;--ink:#2b2140;--sub:#7a6f8c;--a:#ff6b57;--b:#7b5cff}
+@media(prefers-color-scheme:dark){:root{--bg:#17122a;--card:#251e3f;--ink:#f4f0ff;--sub:#ada3c8}}
+*{box-sizing:border-box}
+body{font:500 16px/1.5 Nunito,system-ui,sans-serif;max-width:620px;margin:auto;padding:16px 16px 140px;background:var(--bg);color:var(--ink)}
+header{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.ava{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b));display:grid;place-items:center;font-size:28px}
+h1{font-size:1.4rem;margin:0}header small{color:var(--sub);display:block}header select{margin-left:auto}
+button,input,select{font:inherit;border:0;border-radius:999px;padding:11px 16px;background:var(--card);color:var(--ink);box-shadow:0 2px 10px #0000001c}
+button{cursor:pointer;font-weight:800;transition:transform .15s}button:active{transform:scale(.94)}
+#chat{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:30vh}
+#chat:empty::after{content:"Sapa Lena dulu: \201EHallo, wie geht\2019s?\201C";color:var(--sub);margin:12vh auto;text-align:center}
+#chat p{margin:0;max-width:85%;padding:11px 15px;border-radius:20px 20px 20px 5px;background:var(--card);white-space:pre-wrap;box-shadow:0 2px 10px #00000014;animation:pop .25s}
+#chat p.me{align-self:flex-end;border-radius:20px 20px 5px 20px;background:linear-gradient(135deg,var(--a),var(--b));color:#fff}
+#chat p button{padding:4px 12px;background:var(--bg)}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#status{color:var(--sub);min-height:1.5em;margin:8px 4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.bar div{max-width:596px;margin:auto;display:flex;gap:8px}
+#text{flex:1;min-width:0}#send{background:var(--a);color:#fff}
+pre{white-space:pre-wrap;font:inherit;background:var(--card);border-radius:18px;padding:14px}
+.stage{background:linear-gradient(#efe9ff,#ffe9e4);border-radius:28px;padding:22px;display:grid;place-items:center;margin-bottom:12px;position:sticky;top:8px;z-index:2}
+#face{width:210px;height:130px;border-radius:65px;background:#fff;border:12px solid var(--b);position:relative;animation:float 3s ease-in-out infinite;transition:border-color .3s}
+.eye{position:absolute;top:36px;left:54px;width:17px;height:22px;border-radius:50%;background:#221a35;animation:blink 4s infinite}.eye+.eye{left:115px}
+.brow{position:absolute;top:22px;left:50px;width:26px;height:5px;border-radius:3px;background:#221a35;opacity:0}.brow+.brow{left:110px}
+#mouth{position:absolute;left:50%;top:70px;width:28px;height:6px;margin-left:-14px;background:#221a35;border-radius:0 0 20px 20px}
+[data-mood=pemarah] #face{border-color:#ff4d3d}[data-mood=pemarah] .brow,.kesal .brow{opacity:1;transform:rotate(20deg)}
+[data-mood=pemarah] .brow+.brow,.kesal .brow+.brow{transform:rotate(-20deg)}
+.senang .eye{height:11px;border-radius:12px 12px 0 0}.kaget .eye{height:28px;top:32px}
+.talk{animation:talk .5s ease-in-out infinite!important}.think .eye{transform:translate(5px,-7px)}
+@keyframes float{50%{transform:translateY(-6px)}}@keyframes talk{50%{transform:rotate(2deg) scale(1.04)}}@keyframes blink{95%{transform:scaleY(.1)}}
+.moods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.moods button{border-radius:20px;text-align:left;color:#fff;background:var(--b);opacity:.45}.moods [data-m=pemarah]{background:#ff4d3d}.moods [aria-pressed=true]{opacity:1}
+.moods small{display:block;font-weight:500}
 </style>
-<h1>Ngobrol sama Lena</h1>
-<select id="level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select>
-<div id="chat"></div><div id="status"></div>
-<button id="mic">🎤 Bicara</button> <input id="text" placeholder="Ketik bahasa Jerman"> <button id="send">Kirim</button>
-<p><button id="end">Selesai dan bikin recap</button></p><h2>Recap</h2><div id="recaps"></div>
+<header><div><h1>Lena</h1><small>Teman ngobrol AI dari Berlin</small></div>
+<select id="level" aria-label="Level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select></header>
+<div class="stage"><div id="face" role="img" aria-label="Karakter Lena"><i class="brow"></i><i class="brow"></i><i class="eye"></i><i class="eye"></i><i id="mouth"></i></div></div>
+<div class="moods"><button data-m="lembut" aria-pressed="true">🌷 Lembut<small>Sabar dan nyemangatin</small></button><button data-m="pemarah" aria-pressed="false">🔥 Pemarah<small>Ngedumel tapi peduli</small></button></div>
+<div id="chat"></div><div id="status" aria-live="polite"></div>
+<button id="end">✨ Selesai dan bikin recap</button><h2>Recap</h2><div id="recaps"></div>
+<div class="bar"><div><button id="mic" aria-label="Bicara">🎤</button><input id="text" placeholder="Tulis pakai bahasa Jerman…"><button id="send">Kirim</button></div></div>
 <script>
 const $=i=>document.getElementById(i),player=new Audio();let history=[],busy=false;
 let saved=[];try{saved=JSON.parse(localStorage.recaps||'[]')}catch(e){}
 function add(tag,text,box,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;$(box).append(e);return e}
-async function api(n,b){const r=await fetch('/api/'+n,{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function api(n,b){const r=await fetch('/api/'+n,{method:'POST',body:JSON.stringify({...b,mood})});const j=await r.json();if(!r.ok)throw Error(j.error);return j}
 async function say(text){try{const {audio}=await api('tts',{text});player.src='data:audio/wav;base64,'+audio;await player.play()}catch(e){$('status').textContent='Suara belum bisa diputar. Tekan 🔊 lagi.'}}
 async function send(){
-  const t=$('text').value.trim();if(!t||busy)return;busy=true;$('status').textContent='Lena lagi mikir…';
+  const t=$('text').value.trim();if(!t||busy)return;busy=true;sync();$('face').className='think';$('status').textContent='Lena lagi mikir…';
   const next=[...history,{role:'user',text:t}];
   try{
     const r=await api('chat',{history:next,level:$('level').value});
     history=[...next,{role:'ai',text:r.reply}];$('text').value='';$('status').textContent='';
-    add('p',t,'chat','me');const p=add('p',r.reply+(r.fix?'\n\n💡 '+r.fix:'')+'\n','chat');
+    add('p',t,'chat','me');$('face').className=r.emotion||'';const p=add('p',r.reply+(r.fix?'\n\n💡 '+r.fix:'')+'\n','chat');
     const b=document.createElement('button');b.textContent='🔊';b.onclick=()=>say(r.reply);p.append(b);say(r.reply);
-  }catch(e){$('status').textContent=e.message}
+  }catch(e){$('status').textContent=e.message;$('face').className=''}
   busy=false;
 }
 $('send').onclick=send;$('text').onkeydown=e=>{if(e.key==='Enter')send()};
@@ -35,7 +68,7 @@ $('mic').onclick=()=>{
   player.pause();const r=new SR();r.lang='de-DE';
   r.onresult=e=>{$('text').value=e.results[0][0].transcript;send()};
   r.onerror=()=>$('status').textContent='Mic gagal, cek izin mic.';
-  r.onend=()=>$('mic').textContent='🎤 Bicara';r.start();$('mic').textContent='Mendengarkan…';
+  r.onend=()=>$('mic').textContent='🎤';r.start();$('mic').textContent='👂';
 };
 function show(){$('recaps').textContent='';saved.forEach(r=>add('pre',`${r.date}\n${r.summary}\n\nKosakata:\n${[].concat(r.vocab).join('\n')}\n\nKoreksi:\n${[].concat(r.mistakes).join('\n')}\n\nBesok: ${r.next}`,'recaps'))}
 $('end').onclick=async()=>{
@@ -46,5 +79,25 @@ $('end').onclick=async()=>{
   }catch(e){$('status').textContent=e.message}
   busy=false;
 };
+let mood='lembut',ctx,an;
+function sync(){
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  if(!ctx){ctx=new C();an=ctx.createAnalyser();an.fftSize=512;ctx.createMediaElementSource(player).connect(an);an.connect(ctx.destination)}
+  ctx.resume();
+}
+const data=new Uint8Array(512);
+(function move(){
+  let v=0;const on=!player.paused&&!player.ended;
+  if(on&&an){an.getByteTimeDomainData(data);v=Math.sqrt(data.reduce((a,x)=>a+(x-128)**2,0)/512)/40}
+  $('mouth').style.height=6+Math.min(v,1)*30+'px';$('face').classList.toggle('talk',on);
+  requestAnimationFrame(move);
+})();
+document.body.dataset.mood=mood;
+document.querySelectorAll('.moods button').forEach(b=>b.onclick=()=>{
+  if(busy)return;sync();player.pause();mood=b.dataset.m;document.body.dataset.mood=mood;history=[];$('chat').textContent='';$('face').className='';
+  document.querySelectorAll('.moods button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+});
+document.addEventListener('click',sync,{once:true});
 show();
+new MutationObserver(()=>$('chat').lastChild?.scrollIntoView({block:'center'})).observe($('chat'),{childList:true});
 </script></html>
