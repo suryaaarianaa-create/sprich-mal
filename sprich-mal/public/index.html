@@ -37,9 +37,10 @@ details{text-align:center;color:var(--sub)}summary{cursor:pointer;font-weight:80
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <main class="app">
-<header><div><h1>Lena</h1><small>Teman ngobrol AI dari Berlin</small></div><select id="level" aria-label="Level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select></header>
+<header><div><h1>Lena</h1><small id="streak">Mentor Jerman AI</small></div><select id="level" aria-label="Level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select></header>
 <div class="stage"><div id="face" role="img" aria-label="Karakter Lena"><i class="brow"></i><i class="brow"></i><i class="eye"></i><i class="eye"></i><i id="mouth"></i></div></div>
 <div class="moods"><button data-m="lembut" aria-pressed="true">🌷 Lembut</button><button data-m="pemarah" aria-pressed="false">🔥 Pemarah</button></div>
+<select id="topic" aria-label="Topik"><option>Ngobrol bebas</option><option>Perkenalan diri</option><option>Kegiatan sehari-hari</option><option>Pesan makanan di restoran</option><option>Belanja</option><option>Tanya arah dan transportasi</option><option>Wawancara kerja</option><option>Kerja dan kuliah di Jerman</option></select>
 <div id="chat"></div><div id="status" aria-live="polite"></div>
 <button id="live">📞 Mulai ngobrol live</button>
 <div class="bar"><button id="mic" aria-label="Bicara">🎤</button><input id="text" placeholder="Atau ketik di sini…"><button id="send">Kirim</button></div>
@@ -49,7 +50,13 @@ details{text-align:center;color:var(--sub)}summary{cursor:pointer;font-weight:80
 const $=i=>document.getElementById(i),player=new Audio();let history=[],busy=false;
 let saved=[];try{saved=JSON.parse(localStorage.recaps||'[]')}catch(e){}
 function add(tag,text,box,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;$(box).append(e);return e}
-async function api(n,b){const r=await fetch('/api/'+n,{method:'POST',body:JSON.stringify({...b,mood})});const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function api(n,b){const r=await fetch('/api/'+n,{method:'POST',headers:{'x-code':localStorage.code||''},body:JSON.stringify({...b,mood,topic:$('topic').value,review:(n==='token'||!history.length)?pick():[]})});const j=await r.json();
+  if(r.status===401&&!api.retry){const c=prompt('Masukin kode akses:');if(c){localStorage.code=c;api.retry=1;try{return await api(n,b)}finally{api.retry=0}}}
+  if(!r.ok)throw Error(j.error);return j}
+function pick(){let m=[];try{m=JSON.parse(localStorage.mistakes||'[]')}catch(e){}return m.sort(()=>Math.random()-.5).slice(0,3)}
+function streak(){const d=new Set(saved.map(x=>x.iso));let n=0,c=new Date();if(!d.has(c.toLocaleDateString('en-CA')))c.setDate(c.getDate()-1);
+  while(d.has(c.toLocaleDateString('en-CA'))){n++;c.setDate(c.getDate()-1)}
+  $('streak').textContent=n?'🔥 '+n+' hari berturut-turut':'Mentor Jerman AI'}
 async function say(text){try{const {audio}=await api('tts',{text});player.src='data:audio/wav;base64,'+audio;await player.play()}catch(e){$('status').textContent='Suara belum bisa diputar. Tekan 🔊 lagi.'}}
 async function send(){
   const t=$('text').value.trim();if(!t||busy)return;busy=true;sync();$('face').className='think';$('status').textContent='Lena lagi mikir…';
@@ -91,9 +98,10 @@ $('mic').onclick=async()=>{
 function show(){$('recaps').textContent='';saved.forEach(r=>add('pre',`${r.date}\n${r.summary}\n\nKosakata:\n${[].concat(r.vocab).join('\n')}\n\nKoreksi:\n${[].concat(r.mistakes).join('\n')}\n\nBesok: ${r.next}`,'recaps'))}
 $('end').onclick=async()=>{
   if(busy||!history.length)return;busy=true;$('status').textContent='Bikin recap…';
-  try{const r=await api('recap',{history});saved.unshift({...r,date:new Date().toLocaleDateString('id-ID')});
+  try{const r=await api('recap',{history});saved.unshift({...r,date:new Date().toLocaleDateString('id-ID'),iso:new Date().toLocaleDateString('en-CA')});
+    try{const m=JSON.parse(localStorage.mistakes||'[]');localStorage.mistakes=JSON.stringify([...[].concat(r.mistakes||[]).map(String),...m].slice(0,30))}catch(e){}
     try{localStorage.recaps=JSON.stringify(saved.slice(0,60))}catch(e){}
-    history=[];$('chat').textContent='';$('status').textContent='';show();
+    history=[];$('chat').textContent='';$('status').textContent='';show();streak();
   }catch(e){$('status').textContent=e.message}
   busy=false;
 };
@@ -146,7 +154,7 @@ function play(b64){
   nextT=Math.max(nextT,ctx.currentTime);src.start(nextT);nextT+=buf.duration;playing.push(src);
 }
 $('live').onclick=async()=>{
-  if(ws){hang();return}
+  if(ws){hang();if(history.length>=2)setTimeout(()=>$('end').click(),400);return}
   if(busy)return;busy=true;sync();player.pause();$('status').textContent='Nyambungin…';
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
@@ -169,6 +177,6 @@ $('live').onclick=async()=>{
   busy=false;
 };
 document.querySelectorAll('.moods button').forEach(b=>b.addEventListener('click',()=>hang()));
-show();
+show();streak();
 new MutationObserver(()=>$('chat').lastChild?.scrollIntoView({block:'nearest'})).observe($('chat'),{childList:true});
 </script></html>

@@ -19,6 +19,10 @@ const LEVELS={
   B2:'B2 (mahir): ~15% Indonesia, ~85% Jerman. Ngobrol natural dan agak menantang: debat ringan, idiom, Konjunktiv II. Indonesia hanya untuk nuansa, koreksi, dan padanan kata yang halus.'
 };
 const levelOf=l=>LEVELS[l]||LEVELS.A1;
+function extra(o){
+  const t=String(o.topic||'Ngobrol bebas').slice(0,60),r=(Array.isArray(o.review)?o.review:[]).slice(0,3).map(x=>String(x).slice(0,120));
+  return `Topik sesi: ${t}. Arahkan obrolan ke topik ini.`+(r.length?` Di awal sesi, sebelum lanjut topik, ajak dia ngulang kesalahan lama lewat kuis ringan, satu per giliran: ${r.join(' | ')}.`:'');
+}
 const hits=new Map();
 function limited(ip){const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);return a.length>12}
 let dayKey='',dayCount=0;
@@ -42,8 +46,8 @@ function wav(pcm,rate){
   return Buffer.concat([h,pcm]);
 }
 const routes={
-  async chat({history,level,mood}){
-    return json(`${PERSONA}\n${moodOf(mood).persona}\nIkuti level ini dengan ketat: ${levelOf(level)} Balas 1-3 kalimat pendek: campuran Indonesia santai dan kalimat latihan Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. Kata benda Jerman wajib huruf besar. Abaikan huruf besar/kecil dan tanda baca di awal atau akhir kalimat. Koreksi hanya yang benar-benar salah; kalau ragu, kosongkan fix. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia. JSON: {"reply":"...","fix":"string, boleh kosong","emotion":"senang|kesal|kaget|biasa"}`,
+  async chat({history,level,mood,topic,review}){
+    return json(`${PERSONA}\n${moodOf(mood).persona}\nIkuti level ini dengan ketat: ${levelOf(level)} ${extra({topic,review})} Balas 1-3 kalimat pendek: campuran Indonesia santai dan kalimat latihan Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. Kata benda Jerman wajib huruf besar. Abaikan huruf besar/kecil dan tanda baca di awal atau akhir kalimat. Koreksi hanya yang benar-benar salah; kalau ragu, kosongkan fix. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia. JSON: {"reply":"...","fix":"string, boleh kosong","emotion":"senang|kesal|kaget|biasa"}`,
       history.slice(-20).map(m=>({role:m.role==='ai'?'model':'user',parts:[{text:String(m.text).slice(0,500)}]})));
   },
   async recap({history}){
@@ -54,14 +58,14 @@ const routes={
     return json('Tulis persis ucapan bahasa Jerman di rekaman ini, jangan diperbaiki. Kalau tidak ada ucapan, kosongkan. JSON: {"text":"..."}',
       [{role:'user',parts:[{inlineData:{mimeType:String(mime).split(';')[0],data:String(audio)}}]}]);
   },
-  async token({level,mood}){
+  async token({level,mood,topic,review}){
     const m=moodOf(mood),at=ms=>new Date(Date.now()+ms).toISOString();
     const model='models/'+(process.env.LIVE_MODEL||'gemini-4-live');
     const r=await fetch('https://generativelanguage.googleapis.com/v1alpha/auth_tokens',{method:'POST',
       headers:{'content-type':'application/json','x-goog-api-key':KEY},
       body:JSON.stringify({uses:1,expireTime:at(30*60000),newSessionExpireTime:at(60000),bidiGenerateContentSetup:{model,
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:m.voice}}}},
-        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Ikuti level ini dengan ketat: ${levelOf(level)} Ini telepon: jawab pendek dan spontan: obrolan dalam bahasa Indonesia, kalimat latihan dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia.`}]},
+        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Ikuti level ini dengan ketat: ${levelOf(level)} ${extra({topic,review})} Ini telepon: jawab pendek dan spontan: obrolan dalam bahasa Indonesia, kalimat latihan dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia.`}]},
         contextWindowCompression:{slidingWindow:{}},inputAudioTranscription:{},outputAudioTranscription:{}}})});
     const j=await r.json();
     if(!r.ok)throw new Error(j.error?.message||r.status);
@@ -81,6 +85,7 @@ async function handler(req,res){
   if(req.method==='GET')return send(200,fs.readFileSync(path.join(__dirname,'public/index.html')),'text/html; charset=utf-8');
   const fn=req.url.replace('/api/','');
   if(req.method!=='POST'||!Object.hasOwn(routes,fn))return send(404,'{}');
+  if(process.env.ACCESS_CODE&&req.headers['x-code']!==process.env.ACCESS_CODE)return send(401,'{"error":"Kode akses salah."}');
   const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').pop().trim();
   if(limited(ip)||overDaily())return send(429,'{"error":"Kebanyakan request, coba lagi nanti."}');
   let raw='';
