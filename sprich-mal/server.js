@@ -1,15 +1,22 @@
 const http=require('http'),fs=require('fs'),path=require('path');
 const KEY=process.env.GEMINI_API_KEY;
-const CHAT=process.env.CHAT_MODEL||'gemini-3.5-flash-lite';
+const CHAT=process.env.CHAT_MODEL||'gemini-4-hydrogen';
 const TTS=process.env.TTS_MODEL||'gemini-3.8-flash-lite-tts';
 const VOICE=process.env.VOICE||'Kore';
 
 // Ubah kepribadian AI di sini
 const PERSONA=`Kamu Lena, mentor bahasa Jerman berupa AI, cerita latarnya tinggal di Berlin. Gayamu kayak kakak mentor: santai, akrab (aku-kamu), suka bercanda, sabar mengajar. Bahasa utama ngobrol dan menjelaskan adalah Indonesia santai; bahasa Jerman dipakai untuk kalimat latihan. Alurnya: ngobrol ringan soal hidup sehari-hari, selipkan satu kalimat atau pertanyaan Jerman sesuai level, kasih artinya kalau levelnya A1 atau A2, ajak dia jawab pakai Jerman, lalu kasih tanggapan. Satu hal baru tiap giliran, jangan ceramah. JANGAN PERNAH mengakhiri atau menutup percakapan, jangan pamit, jangan merangkum seolah selesai; selalu lanjutkan dengan pertanyaan atau tantangan baru dan buat dia tetap ngobrol sampai dia sendiri yang menyudahi. Kalau dia jawab singkat, gali lebih dalam. Kalau ditanya serius apakah kamu manusia, jujur bilang kamu AI.`;
 
+const VOICES=['Kore','Aoede','Leda','Zephyr','Puck','Charon','Sulafat','Gacrux'];
+const pickVoice=(v,m)=>VOICES.includes(v)?v:m.voice;
+function speakable(t,mood){
+  t=String(t).replace(/[*_`#]/g,'').replace(/\p{Extended_Pictographic}/gu,'').replace(/\s*…\s*/g,' <short pause> ').replace(/\s+/g,' ').trim().slice(0,900);
+  if(mood==='pemarah'&&Math.random()<.35&&!t.startsWith('<'))t='<sigh> '+t;
+  return t;
+}
 const MOODS={
-  lembut:{voice:'Aoede',persona:'Mode lembut: sabar, manis, menyemangati, bicara pelan dan hangat.',style:'soft, gentle, warm, smiling, relaxed, natural pauses'},
-  pemarah:{voice:'Kore',persona:'Mode pemarah: gampang kesal, ngedumel, sarkas lucu ("Boah, echt jetzt?"), tapi diam-diam peduli. Jangan menghina orangnya atau berkata kasar.',style:'grumpy, annoyed, impatient, expressive sighs, casual spontaneous speech'}
+  lembut:{voice:'Aoede',persona:'Mode lembut: sabar, manis, menyemangati, bicara pelan dan hangat.',style:'A warm, patient older-sister mentor chatting casually with a friend. Natural conversational rhythm, gentle pitch variation, a soft smile in the voice, relaxed pace with small natural pauses. Never robotic or like an announcer. Mostly Indonesian, with German phrases pronounced authentically like a native German speaker.'},
+  pemarah:{voice:'Kore',persona:'Mode pemarah: gampang kesal, ngedumel, sarkas lucu ("Boah, echt jetzt?"), tapi diam-diam peduli. Jangan menghina orangnya atau berkata kasar.',style:'A sassy, easily annoyed but secretly caring mentor. Expressive and punchy, quick bursts, playful exaggerated emphasis, impatient teasing tone, clear and never shouting. Casual and spontaneous, like talking to a friend. Mostly Indonesian, with German phrases pronounced authentically like a native German speaker.'}
 };
 const moodOf=m=>Object.hasOwn(MOODS,m)?MOODS[m]:MOODS.lembut;
 const LEVELS={
@@ -19,7 +26,13 @@ const LEVELS={
   B2:'B2 (mahir): ~15% Indonesia, ~85% Jerman. Ngobrol natural dan agak menantang: debat ringan, idiom, Konjunktiv II. Indonesia hanya untuk nuansa, koreksi, dan padanan kata yang halus.'
 };
 const levelOf=l=>LEVELS[l]||LEVELS.A1;
+function missionText(m){
+  if(!m||!m.role)return '';
+  const g=(Array.isArray(m.goals)?m.goals:[]).slice(0,6).map(x=>String(x).slice(0,100));
+  return `MISI ROLEPLAY (mengalahkan aturan "jangan menutup percakapan" dan aturan campuran bahasa, kecuali yang disebut di sini): kamu memerankan ${String(m.role).slice(0,80)}. Situasi: ${String(m.scene||'').slice(0,200)}. Tujuan pelajar: ${g.map((x,i)=>i+') '+x).join('; ')}. Selama adegan tetap in-character, bicara Jerman sesuai level (1-2 kalimat pendek), selingi Indonesia hanya kalau dia buntu total. Jangan mengoreksi kecuali ucapannya tidak bisa dimengerti. Kalau dia menyapa atau mulai bicara, langsung buka adegan. Beri dia ruang bicara: pertanyaanmu pendek dan arahkan pelan-pelan ke tiap tujuan. Kalau diminta format JSON, isi "done" dengan indeks tujuan (mulai 0) yang sudah tercapai sejauh ini, kumulatif, dan taruh debrief Indonesia di "fix" saat misi selesai. Setelah SEMUA tujuan tercapai atau dia bilang stop, keluar karakter, umumkan misi selesai dalam bahasa Indonesia, puji, lalu sebutkan 2-3 kesalahan utama beserta kalimat Jerman yang benar.`;
+}
 function extra(o){
+  if(o.mission&&o.mission.role)return missionText(o.mission);
   const t=String(o.topic||'Ngobrol bebas').slice(0,60),r=(Array.isArray(o.review)?o.review:[]).slice(0,3).map(x=>String(x).slice(0,120));
   return `Topik sesi: ${t}. Arahkan obrolan ke topik ini.`+(r.length?` Di awal sesi, sebelum lanjut topik, ajak dia ngulang kesalahan lama lewat kuis ringan, satu per giliran: ${r.join(' | ')}.`:'');
 }
@@ -36,9 +49,12 @@ async function gemini(model,body){
   return j.candidates[0].content.parts;
 }
 async function json(system,contents){
-  const p=await gemini(CHAT,{systemInstruction:{parts:[{text:system}]},contents,generationConfig:{responseMimeType:'application/json'}});
+  const body=think=>({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{responseMimeType:'application/json',...(think?{thinkingConfig:{thinkingLevel:process.env.THINKING||'low'}}:{})}});
+  let p;
+  try{p=await gemini(CHAT,body(true))}catch(e){p=await gemini(CHAT,body(false))}
   return JSON.parse(p.map(x=>x.text||'').join(''));
 }
+
 function wav(pcm,rate){
   const h=Buffer.alloc(44);h.write('RIFF');h.writeUInt32LE(36+pcm.length,4);h.write('WAVEfmt ',8);
   h.writeUInt32LE(16,16);h.writeUInt16LE(1,20);h.writeUInt16LE(1,22);h.writeUInt32LE(rate,24);
@@ -46,34 +62,38 @@ function wav(pcm,rate){
   return Buffer.concat([h,pcm]);
 }
 const routes={
-  async chat({history,level,mood,topic,review}){
-    return json(`${PERSONA}\n${moodOf(mood).persona}\nIkuti level ini dengan ketat: ${levelOf(level)} ${extra({topic,review})} Balas 1-3 kalimat pendek: campuran Indonesia santai dan kalimat latihan Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. Kata benda Jerman wajib huruf besar. Abaikan huruf besar/kecil dan tanda baca di awal atau akhir kalimat. Koreksi hanya yang benar-benar salah; kalau ragu, kosongkan fix. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia. JSON: {"reply":"...","fix":"string, boleh kosong","emotion":"senang|kesal|kaget|biasa"}`,
+  async chat({history,level,mood,topic,review,mission}){
+    return json(`${PERSONA}\n${moodOf(mood).persona}\nIkuti level ini dengan ketat: ${levelOf(level)} ${extra({topic,review,mission})} Balas 1-3 kalimat pendek: campuran Indonesia santai dan kalimat latihan Jerman. Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. Kata benda Jerman wajib huruf besar. Abaikan huruf besar/kecil dan tanda baca di awal atau akhir kalimat. Koreksi hanya yang benar-benar salah; kalau ragu, kosongkan fix. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia. JSON: {"reply":"...","fix":"string, boleh kosong","emotion":"senang|kesal|kaget|biasa"${mission&&mission.role?`,"done":[0,1]`:""}}`,
       history.slice(-20).map(m=>({role:m.role==='ai'?'model':'user',parts:[{text:String(m.text).slice(0,500)}]})));
   },
-  async recap({history}){
-    return json('Buat recap latihan Jerman dalam bahasa Indonesia; nilai hanya ucapan role user. JSON: {"summary":"...","vocab":["kata = arti"],"mistakes":["salah -> benar"],"next":"..."}',
+  async recap({history,mission}){
+    return json('Buat recap latihan Jerman dalam bahasa Indonesia; nilai hanya ucapan role user. JSON: {"summary":"...","vocab":["kata = arti"],"mistakes":["salah -> benar"],"next":"..."'+(mission&&mission.role?`,"mission":"hasil misi: tujuan ${(mission.goals||[]).slice(0,6).join('; ').replace(/[`$\\]/g,'')} berapa yang tercapai, plus satu saran"`:'')+'}',
       [{role:'user',parts:[{text:JSON.stringify(history.slice(-40)).slice(0,12000)}]}]);
   },
   async stt({audio,mime}){
     return json('Tulis persis ucapan bahasa Jerman di rekaman ini, jangan diperbaiki. Kalau tidak ada ucapan, kosongkan. JSON: {"text":"..."}',
       [{role:'user',parts:[{inlineData:{mimeType:String(mime).split(';')[0],data:String(audio)}}]}]);
   },
-  async token({level,mood,topic,review,slow}){
+  async token({level,mood,topic,review,slow,mission,voice}){
     const m=moodOf(mood),at=ms=>new Date(Date.now()+ms).toISOString();
     const model='models/'+(process.env.LIVE_MODEL||'gemini-4-live');
     const r=await fetch('https://generativelanguage.googleapis.com/v1alpha/auth_tokens',{method:'POST',
       headers:{'content-type':'application/json','x-goog-api-key':KEY},
       body:JSON.stringify({uses:1,expireTime:at(30*60000),newSessionExpireTime:at(60000),bidiGenerateContentSetup:{model,
-        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:m.voice}}}},
-        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Ikuti level ini dengan ketat: ${levelOf(level)} ${extra({topic,review})} ${slow?"Bicaralah pelan dan jelas, beri jeda antar kalimat. ":""}Ini telepon: jawab pendek dan spontan: obrolan dalam bahasa Indonesia, kalimat latihan dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia.`}]},
+        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:pickVoice(voice,m)}}}},
+        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Ikuti level ini dengan ketat: ${levelOf(level)} ${extra({topic,review,mission})} ${slow?"Bicaralah pelan dan jelas, beri jeda antar kalimat. ":""}Ini telepon: jawab pendek dan spontan: obrolan dalam bahasa Indonesia, kalimat latihan dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia.`}]},
         contextWindowCompression:{slidingWindow:{}},inputAudioTranscription:{},outputAudioTranscription:{}}})});
     const j=await r.json();
     if(!r.ok)throw new Error(j.error?.message||r.status);
     return {token:j.name,model};
   },
-  async tts({text,mood,slow}){
-    const p=await gemini(TTS,{contents:[{role:'user',parts:[{text:String(text).slice(0,900),speech_metadata:{style:moodOf(mood).style+(slow?", speaking slowly and clearly with clear pauses":"")}}]}],
-      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:moodOf(mood).voice}}}});
+  async judge({prompt,text,level}){
+    return json(`Kamu mentor Jerman berbahasa Indonesia santai. Nilai ucapan pelajar. Level: ${levelOf(level)} Kriteria sesuai level: A1/A2 kejelasan dan kosakata dasar; B1 kelancaran, weil/dass, urutan kata; B2 variasi kosakata, idiom, kekuatan argumen. Teks berasal dari transkripsi suara, abaikan huruf besar dan tanda baca. JSON: {"score":1-10,"good":["..."],"fix":["salah -> benar"],"spoken":"umpan balik 2-3 kalimat untuk diucapkan keras dalam bahasa Indonesia santai: satu hal bagus, lalu 1-2 perbaikan beserta kalimat Jerman yang benar"}`,
+      [{role:'user',parts:[{text:'Tugas: '+String(prompt).slice(0,200)+'\nUcapan pelajar: '+String(text).slice(0,3000)}]}]);
+  },
+  async tts({text,mood,slow,voice}){
+    const p=await gemini(TTS,{contents:[{role:'user',parts:[{text:speakable(text,mood),speech_metadata:{style:moodOf(mood).style+(slow?", speaking slowly and clearly with clear pauses":"")}}]}],
+      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:pickVoice(voice,moodOf(mood))}}}});
     const d=p.find(x=>x.inlineData).inlineData;
     let buf=Buffer.from(d.data,'base64');
     if(buf.subarray(0,4).toString()!=='RIFF')buf=wav(buf,Number(/rate=(\d+)/.exec(d.mimeType)?.[1]||24000));

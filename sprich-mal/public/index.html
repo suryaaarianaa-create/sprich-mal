@@ -35,25 +35,30 @@ button{cursor:pointer;font-weight:800;transition:transform .15s}button:active{tr
 details{text-align:center;color:var(--sub)}summary{cursor:pointer;font-weight:800}
 .panel{max-height:30vh;overflow:auto;text-align:left;color:var(--ink);padding-top:8px}#end{width:100%}pre{white-space:pre-wrap;font:inherit;background:var(--card);border-radius:18px;padding:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-#card{background:var(--card);border-radius:24px;padding:28px 16px;font-size:1.4rem;text-align:center;font-weight:800;cursor:pointer;margin-bottom:8px}#card.flip{background:var(--soft)}#slow{font-size:.85rem;padding:8px 14px}
+#card{background:var(--card);border-radius:24px;padding:28px 16px;font-size:1.4rem;text-align:center;font-weight:800;cursor:pointer;margin-bottom:8px}#card.flip{background:var(--soft)}#mpanel{background:var(--card);border-radius:20px;padding:12px 16px;font-size:.9rem}#mpanel b{display:block;margin-bottom:4px}#mpanel small{color:var(--sub)}#dcard{background:var(--card);border-radius:24px;padding:22px 16px;font-size:1.25rem;text-align:center;font-weight:800;margin-bottom:8px}#dcard small{display:block;font-weight:500;color:var(--sub);font-size:.85rem;margin-top:6px}.stage{position:relative}#pill{position:absolute;top:12px;right:14px;background:var(--card);border-radius:999px;padding:6px 14px;font-weight:800;font-variant-numeric:tabular-nums}#slow{font-size:.85rem;padding:8px 14px}
 </style>
 <main class="app">
 <header><div><h1>Lena</h1><small id="streak">Mentor Jerman AI</small></div><select id="level" aria-label="Level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select></header>
-<div class="stage"><div id="face" role="img" aria-label="Karakter Lena"><i class="brow"></i><i class="brow"></i><i class="eye"></i><i class="eye"></i><i id="mouth"></i></div></div>
+<div class="stage"><div id="pill" hidden></div><div id="face" role="img" aria-label="Karakter Lena"><i class="brow"></i><i class="brow"></i><i class="eye"></i><i class="eye"></i><i id="mouth"></i></div></div>
 <div class="moods"><button data-m="lembut" aria-pressed="true">🌷 Lembut</button><button data-m="pemarah" aria-pressed="false">🔥 Pemarah</button></div>
 <select id="topic" aria-label="Topik"><option>Ngobrol bebas</option><option>Perkenalan diri</option><option>Kegiatan sehari-hari</option><option>Pesan makanan di restoran</option><option>Belanja</option><option>Tanya arah dan transportasi</option><option>Wawancara kerja</option><option>Kerja dan kuliah di Jerman</option></select>
+<select id="mission" aria-label="Misi roleplay"></select>
+<div id="mpanel" hidden></div><button id="mstart" hidden>▶ Mulai misi (Lena buka duluan)</button>
+<select id="voice" aria-label="Suara Lena"><option value="">🎙️ Suara: otomatis (ikut mode)</option><option>Kore</option><option>Aoede</option><option>Leda</option><option>Zephyr</option><option>Puck</option><option>Charon</option><option>Sulafat</option><option>Gacrux</option></select>
 <button id="slow" aria-pressed="false">🐢 Bicara pelan: mati</button>
 <div id="chat"></div><div id="status" aria-live="polite"></div>
 <button id="live">📞 Mulai ngobrol live</button>
 <div class="bar"><button id="mic" aria-label="Bicara">🎤</button><input id="text" placeholder="Atau ketik di sini…"><button id="send">Kirim</button></div>
 <details><summary>Recap latihan</summary><div class="panel"><button id="end">✨ Selesai dan bikin recap</button><div id="recaps"></div></div></details>
+<details><summary>⏱️ Pomodoro</summary><div class="panel"><div class="bar"><select id="pf" aria-label="Fokus"><option value="15">Fokus 15 menit</option><option value="25" selected>Fokus 25 menit</option><option value="45">Fokus 45 menit</option></select><select id="pb" aria-label="Istirahat"><option value="5" selected>Istirahat 5 menit</option><option value="10">Istirahat 10 menit</option></select></div><button id="pgo" style="width:100%;margin-top:8px">▶ Mulai Pomodoro</button><div id="pstate" style="text-align:center;margin-top:8px"></div></div></details>
+<details id="drill"><summary>🎯 Latihan ngomong</summary><div class="panel"><div id="dmode" style="color:var(--sub);margin-bottom:6px"></div><div id="dcard"></div><div class="bar"><button id="dsay">🔊</button><button id="drec">🎤 Rekam</button><button id="dnext">⏭</button></div><pre id="dres" hidden></pre></div></details>
 <details><summary>Flashcard</summary><div class="panel"><div id="card"></div><div id="vcount" style="text-align:center;margin-bottom:8px"></div><div class="bar"><button id="vsay">🔊</button><button id="vno">🔁 Belum</button><button id="vok">✅ Hafal</button></div></div></details>
 </main>
 <script>
 const $=i=>document.getElementById(i),player=new Audio();let history=[],busy=false;
 let saved=[];try{saved=JSON.parse(localStorage.recaps||'[]')}catch(e){}
 function add(tag,text,box,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;$(box).append(e);return e}
-async function api(n,b){const r=await fetch('/api/'+n,{method:'POST',body:JSON.stringify({...b,mood,slow,topic:$('topic').value,review:(n==='token'||!history.length)?pick():[]})});const j=await r.json();
+async function api(n,b){const r=await fetch('/api/'+n,{method:'POST',body:JSON.stringify({...b,mood,slow,mission,voice:$('voice').value,topic:$('topic').value,review:(n==='token'||!history.length)?pick():[]})});const j=await r.json();
   if(!r.ok)throw Error(j.error);return j}
 function pick(){let m=[];try{m=JSON.parse(localStorage.mistakes||'[]')}catch(e){}return m.sort(()=>Math.random()-.5).slice(0,3)}
 function streak(){const d=new Set(saved.map(x=>x.iso));let n=0,c=new Date();if(!d.has(c.toLocaleDateString('en-CA')))c.setDate(c.getDate()-1);
@@ -66,7 +71,7 @@ async function send(){
   try{
     const r=await api('chat',{history:next,level:$('level').value});
     history=[...next,{role:'ai',text:r.reply}];$('text').value='';$('status').textContent='';
-    add('p',t,'chat','me');$('face').className=r.emotion||'';const p=add('p',r.reply+'\n','chat');
+    add('p',t,'chat','me');$('face').className=r.emotion||'';markDone(r.done);const p=add('p',r.reply+'\n','chat');
     const b=document.createElement('button');b.textContent='🔊';const spoken=(r.fix?r.fix+' … ':'')+r.reply;b.onclick=()=>say(spoken);p.append(b);say(spoken);
   }catch(e){$('status').textContent=e.message;$('face').className=''}
   busy=false;
@@ -97,7 +102,7 @@ $('mic').onclick=async()=>{
     const r=rec;setTimeout(()=>{if(r.state==='recording')r.stop()},20000);
   }catch(e){rec=null;$('status').textContent='Mic ditolak. Izinkan mikrofon di pengaturan browser.'}
 };
-function show(){$('recaps').textContent='';saved.forEach(r=>add('pre',`${r.date}\n${r.summary}\n\nKosakata:\n${[].concat(r.vocab).join('\n')}\n\nKoreksi:\n${[].concat(r.mistakes).join('\n')}\n\nBesok: ${r.next}`,'recaps'))}
+function show(){$('recaps').textContent='';saved.forEach(r=>add('pre',`${r.date}\n${r.summary}\n\nKosakata:\n${[].concat(r.vocab).join('\n')}\n\nKoreksi:\n${[].concat(r.mistakes).join('\n')}\n\nBesok: ${r.next}${r.mission?'\n\nMisi: '+r.mission:''}`,'recaps'))}
 $('end').onclick=async()=>{
   if(busy||!history.length)return;busy=true;$('status').textContent='Bikin recap…';
   try{const r=await api('recap',{history});saved.unshift({...r,date:new Date().toLocaleDateString('id-ID'),iso:new Date().toLocaleDateString('en-CA')});
@@ -121,6 +126,75 @@ $('vno').onclick=()=>{if(deck.length){vi=(vi+1)%deck.length;flip=false;card()}};
 $('vok').onclick=()=>{if(!deck.length)return;localStorage.known=JSON.stringify([...known(),deck[vi]]);deck.splice(vi,1);if(vi>=deck.length)vi=0;flip=false;card()};
 $('vsay').onclick=()=>{if(deck.length){sync();say(deck[vi].split('=')[0].trim())}};
 loadDeck();card();
+const DRILLS={
+A1:{mode:'repeat',label:'A1 · Tirukan kalimat pendek (dengar dulu, lalu ulangi)',sec:8,items:['Guten Morgen!','Ich heiße Anna.','Ich komme aus Indonesien.','Wie geht es dir?','Ich möchte einen Kaffee, bitte.','Wo ist der Bahnhof?','Ich wohne in Berlin.','Danke, gut!']},
+A2:{mode:'repeat',label:'A2 · Tirukan kalimat yang lebih panjang',sec:10,items:['Ich habe gestern Pizza mit meinen Freunden gegessen.','Können Sie mir bitte den Weg zum Bahnhof zeigen?','Am Wochenende möchte ich ins Kino gehen.','Ich hätte gern ein Zimmer mit Frühstück.','Der Zug nach München fährt um acht Uhr ab.','Ich muss heute noch einkaufen gehen.']},
+B1:{mode:'monolog',label:'B1 · Monolog 45 detik, dinilai Lena',sec:45,items:['Erzähl von deinem letzten Urlaub. Was hat dir gefallen? | Ceritakan liburan terakhirmu.','Warum lernst du Deutsch? Begründe mit weil. | Kenapa belajar Jerman? Pakai weil.','Beschreibe deinen idealen Arbeitstag. | Gambarkan hari kerja idealmu.','Was machst du, wenn du gestresst bist? | Apa yang kamu lakukan saat stres?']},
+B2:{mode:'monolog',label:'B2 · Monolog 90 detik, argumentasi',sec:90,items:['Sollte man in Zukunft nur noch von zu Hause arbeiten? Argumentiere. | Haruskah orang kerja dari rumah saja?','Welche Vor- und Nachteile hat Social Media für junge Leute? | Plus minus media sosial untuk anak muda.','Ist es besser, in einer Großstadt oder auf dem Land zu leben? | Kota besar atau desa?','Wie wichtig ist es, mehrere Sprachen zu sprechen? | Seberapa penting menguasai banyak bahasa?']}};
+let di=0,drRec=null;
+const drill=()=>DRILLS[$('level').value];
+function drawDrill(){const d=drill(),[de,id]=d.items[di%d.items.length].split(' | ');$('dmode').textContent=d.label;
+  $('dcard').textContent=de;if(id){const sm=document.createElement('small');sm.textContent=id;$('dcard').append(sm)}$('dres').hidden=true}
+function words(x){return x.toLowerCase().replace(/[^a-zäöüß\s]/g,' ').split(/\s+/).filter(Boolean)}
+function lcs(a,b){const t=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)t[i][j]=a[i-1]===b[j-1]?t[i-1][j-1]+1:Math.max(t[i-1][j],t[i][j-1]);return t[a.length][b.length]}
+$('dsay').onclick=()=>{sync();say(drill().items[di%drill().items.length].split(' | ')[0])};
+$('dnext').onclick=()=>{di++;drawDrill()};
+async function drillResult(said){
+  const d=drill(),item=d.items[di%d.items.length],de=item.split(' | ')[0],out=$('dres');out.hidden=false;
+  if(!said){out.textContent='Nggak kedengeran. Coba rekam lagi, deketin mic.';return}
+  if(d.mode==='repeat'){
+    const t=words(de),s=words(said),pct=Math.round(100*lcs(t,s)/t.length),miss=t.filter(w=>!s.includes(w));
+    out.textContent='Kedengeran: '+said+'\nSkor: '+pct+'%'+(pct>=80?' ✅ Mantap!':' 🔁 Coba lagi')+(miss.length?'\nKata yang meleset: '+miss.join(', '):'')+'\n(Dihitung dari transkrip suara, bukan nilai pengucapan pasti.)';
+    if(pct<80)say(de);
+  }else{
+    out.textContent='Lena lagi menilai…';
+    const j=await api('judge',{prompt:de,text:said,level:$('level').value});
+    out.textContent='Kamu bilang: '+said+'\n\nSkor: '+j.score+'/10\n👍 '+[].concat(j.good||[]).join('\n👍 ')+'\n🔧 '+[].concat(j.fix||[]).join('\n🔧 ');
+    say(String(j.spoken||''));
+  }
+}
+$('drec').onclick=async()=>{
+  if(drRec){drRec.stop();return}
+  if(busy)return;if(ws){$('dres').hidden=false;$('dres').textContent='Tutup telepon live dulu.';return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){$('dres').hidden=false;$('dres').textContent='Buka di Chrome atau Safari, bukan dari dalam WhatsApp/Instagram.';return}
+  player.pause();
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[],r=drRec=new MediaRecorder(stream,{audioBitsPerSecond:32000});
+    r.ondataavailable=e=>chunks.push(e.data);
+    r.onstop=()=>{stream.getTracks().forEach(t=>t.stop());$('drec').textContent='🎤 Rekam';drRec=null;busy=true;
+      const blob=new Blob(chunks,{type:r.mimeType}),f=new FileReader();
+      f.onload=async()=>{try{const {text}=await api('stt',{audio:f.result.split(',')[1],mime:blob.type});await drillResult(text)}catch(e){$('dres').hidden=false;$('dres').textContent=e.message}busy=false};
+      f.readAsDataURL(blob)};
+    r.start();$('drec').textContent='⏹ Selesai';setTimeout(()=>{if(r.state==='recording')r.stop()},drill().sec*1000+500);
+  }catch(e){drRec=null;$('dres').hidden=false;$('dres').textContent='Mic ditolak. Izinkan mikrofon di browser.'}
+};
+let mission=null;const doneSet=new Set();
+const MISSIONS={
+A1:[{t:'☕ Pesan di kafe',role:'Kellnerin di sebuah kafe di Berlin',scene:'Pelajar masuk kafe dan mau memesan',goals:['Pesan 2 kopi dan 1 kue','Tanya harganya','Bayar']},
+{t:'👋 Kenalan di pesta',role:'teman baru di sebuah pesta kecil',scene:'Kalian baru pertama ketemu',goals:['Sebut nama dan asal','Bilang tinggal di mana','Tanya balik pekerjaan atau kuliahnya']}],
+A2:[{t:'🚆 Beli tiket kereta',role:'petugas loket di Hauptbahnhof',scene:'Pelajar mau ke München',goals:['Beli tiket ke München','Tanya jam berangkat','Tanya nomor peron']},
+{t:'🏨 Cek-in hotel',role:'Rezeptionist di sebuah hotel',scene:'Pelajar baru tiba dan mau cek-in',goals:['Sebut nama dan reservasi','Minta kamar yang tenang','Tanya jam sarapan']}],
+B1:[{t:'💼 Wawancara kerja paruh waktu',role:'HRD sebuah toko buku',scene:'Wawancara pekerjaan paruh waktu',goals:['Ceritakan pengalaman','Sebut kelebihan diri','Diskusikan jadwal kerja']},
+{t:'📦 Komplain barang rusak',role:'staf toko elektronik',scene:'Pelajar membawa barang yang rusak',goals:['Jelaskan masalahnya','Minta tukar atau uang kembali','Sepakati solusinya']}],
+B2:[{t:'🏠 Cari apartemen',role:'Vermieter yang agak cerewet',scene:'Melihat apartemen untuk disewa',goals:['Tanya Nebenkosten','Tanya Kaution','Atur jadwal pindah']},
+{t:'💬 Debat WFH vs kantor',role:'rekan kerja yang beda pendapat',scene:'Debat ringan soal kerja dari rumah',goals:['Sampaikan pendapat dengan alasan','Bantah satu argumennya','Capai kesimpulan bersama']}]};
+function fillMissions(){const s=$('mission');s.textContent='';const o=document.createElement('option');o.value='';o.textContent='🎭 Tanpa misi';s.append(o);
+  (MISSIONS[$('level').value]||[]).forEach((m,i)=>{const x=document.createElement('option');x.value=i;x.textContent=m.t;s.append(x)})}
+function renderPanel(){const p=$('mpanel');p.hidden=!mission;p.textContent='';if(!mission)return;
+  p.append(el2('b','Misi: '+mission.t));mission.goals.forEach((g,i)=>p.append(el2('div',(doneSet.has(i)?'✅ ':'⬜ ')+g)));
+  p.append(el2('small','Live: mulai dengan menyapa, misalnya „Guten Tag!“. Hasilnya dicek di recap.'))}
+function el2(t,x){const e=document.createElement(t);e.textContent=x;return e}
+function markDone(a){if(!mission)return;[].concat(a||[]).forEach(i=>Number.isInteger(i)&&doneSet.add(i));renderPanel();if(doneSet.size>=mission.goals.length)$('status').textContent='Misi selesai! 🎉'}
+function pickMission(){const i=$('mission').value;mission=i===''?null:{...MISSIONS[$('level').value][i]};doneSet.clear();hang();history=[];$('chat').textContent='';$('status').textContent='';renderPanel();$('mstart').hidden=!mission}
+$('mission').onchange=pickMission;$('level').onchange=()=>{fillMissions();pickMission();di=0;drawDrill()};fillMissions();drawDrill();
+$('mstart').onclick=async()=>{
+  if(busy||!mission)return;busy=true;sync();hang();$('chat').textContent='';history=[];doneSet.clear();renderPanel();$('face').className='think';$('status').textContent='Lena nyiapin adegan…';
+  const next=[{role:'user',text:'[Mulai adegan: sapa aku dan buka percakapan sesuai perananmu]'}];
+  try{const r=await api('chat',{history:next,level:$('level').value});history=[...next,{role:'ai',text:r.reply}];$('status').textContent='';
+    const p=add('p',r.reply+'\n','chat'),b=document.createElement('button');b.textContent='🔊';b.onclick=()=>say(r.reply);p.append(b);$('face').className=r.emotion||'';say(r.reply)}
+  catch(e){$('status').textContent=e.message;$('face').className=''}
+  busy=false};
 function sync(){
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   if(!ctx){ctx=new C();an=ctx.createAnalyser();an.fftSize=512;ctx.createMediaElementSource(player).connect(an);an.connect(ctx.destination)}
@@ -192,6 +266,37 @@ $('live').onclick=async()=>{
   busy=false;
 };
 document.querySelectorAll('.moods button').forEach(b=>b.addEventListener('click',()=>hang()));
+$('voice').value=localStorage.voice||'';
+$('voice').onchange=()=>{localStorage.voice=$('voice').value;sync();say('Hallo! Ich bin Lena. Schön, dich zu hören.')};
+const PHR={
+lembut:{start:(n,f)=>`Yuk mulai ya, ${f} menit fokus ngomong Jerman. Semangat!`,warn:()=>'Tinggal satu menit lagi. Pelan-pelan, rapiin kalimat terakhirmu ya.',brk:(n,m)=>`Waktu fokus selesai, hebat banget! Istirahat ${m} menit dulu. Minum air dan regangin badan ya.`,back:(n,f)=>`Istirahatnya udah selesai. Yuk lanjut ${f} menit lagi!`},
+pemarah:{start:(n,f)=>`Oke, ${f} menit. Jangan main HP, fokus ngomong Jerman, ngerti?`,warn:()=>'Satu menit lagi! Buruan beresin yang lagi kamu omongin.',brk:(n,m)=>`Udah, stop! Istirahat ${m} menit. Jangan bandel, minum dulu sana.`,back:(n,f)=>`Woi, istirahat habis! Balik ngomong Jerman, ${f} menit, sekarang!`}};
+const cache=new Map();let pom=null,pt=null,lock=null;
+async function announce(k,v){
+  const t=PHR[mood][k](pom?pom.n:1,v);$('pstate').textContent=t;sync();
+  try{const key=mood+slow+$('voice').value+t;let a=cache.get(key);if(!a){a=(await api('tts',{text:t})).audio;cache.set(key,a)}
+    player.src='data:audio/wav;base64,'+a;await player.play()}catch(e){}
+}
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+async function wake(on){try{if(on&&'wakeLock' in navigator)lock=await navigator.wakeLock.request('screen');else if(lock){await lock.release();lock=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(pom&&document.visibilityState==='visible')wake(true)});
+function stopPom(){clearInterval(pt);pom=null;$('pill').hidden=true;$('pgo').textContent='▶ Mulai Pomodoro';$('pstate').textContent='';wake(false)}
+function tick(){
+  if(!pom)return;const left=pom.end-Date.now(),F=+$('pf').value,B=+$('pb').value;
+  $('pill').textContent=(pom.phase==='focus'?'🍅 ':'☕ ')+fmt(left);
+  if(pom.phase==='focus'&&!pom.warned&&left<=60000&&F>=15){pom.warned=true;announce('warn')}
+  if(left>0)return;
+  if(pom.phase==='focus'){
+    if(ws)hang();
+    if(history.length>=2)$('end').click();
+    const m=pom.n%4===0?15:B;pom.phase='break';pom.end=Date.now()+m*60000;announce('brk',m);
+  }else{pom.n++;pom.phase='focus';pom.warned=false;pom.end=Date.now()+F*60000;announce('back',F)}
+}
+$('pgo').onclick=()=>{
+  if(pom){stopPom();return}
+  const F=+$('pf').value;pom={phase:'focus',n:1,warned:false,end:Date.now()+F*60000};
+  $('pill').hidden=false;$('pgo').textContent='⏹ Berhenti';wake(true);announce('start',F);tick();pt=setInterval(tick,1000);
+};
 show();streak();
 new MutationObserver(()=>$('chat').lastChild?.scrollIntoView({block:'nearest'})).observe($('chat'),{childList:true});
 </script></html>
