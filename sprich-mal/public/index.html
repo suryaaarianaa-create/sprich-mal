@@ -35,23 +35,25 @@ button{cursor:pointer;font-weight:800;transition:transform .15s}button:active{tr
 details{text-align:center;color:var(--sub)}summary{cursor:pointer;font-weight:800}
 .panel{max-height:30vh;overflow:auto;text-align:left;color:var(--ink);padding-top:8px}#end{width:100%}pre{white-space:pre-wrap;font:inherit;background:var(--card);border-radius:18px;padding:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#card{background:var(--card);border-radius:24px;padding:28px 16px;font-size:1.4rem;text-align:center;font-weight:800;cursor:pointer;margin-bottom:8px}#card.flip{background:var(--soft)}#slow{font-size:.85rem;padding:8px 14px}
 </style>
 <main class="app">
 <header><div><h1>Lena</h1><small id="streak">Mentor Jerman AI</small></div><select id="level" aria-label="Level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select></header>
 <div class="stage"><div id="face" role="img" aria-label="Karakter Lena"><i class="brow"></i><i class="brow"></i><i class="eye"></i><i class="eye"></i><i id="mouth"></i></div></div>
 <div class="moods"><button data-m="lembut" aria-pressed="true">🌷 Lembut</button><button data-m="pemarah" aria-pressed="false">🔥 Pemarah</button></div>
 <select id="topic" aria-label="Topik"><option>Ngobrol bebas</option><option>Perkenalan diri</option><option>Kegiatan sehari-hari</option><option>Pesan makanan di restoran</option><option>Belanja</option><option>Tanya arah dan transportasi</option><option>Wawancara kerja</option><option>Kerja dan kuliah di Jerman</option></select>
+<button id="slow" aria-pressed="false">🐢 Bicara pelan: mati</button>
 <div id="chat"></div><div id="status" aria-live="polite"></div>
 <button id="live">📞 Mulai ngobrol live</button>
 <div class="bar"><button id="mic" aria-label="Bicara">🎤</button><input id="text" placeholder="Atau ketik di sini…"><button id="send">Kirim</button></div>
 <details><summary>Recap latihan</summary><div class="panel"><button id="end">✨ Selesai dan bikin recap</button><div id="recaps"></div></div></details>
+<details><summary>Flashcard</summary><div class="panel"><div id="card"></div><div id="vcount" style="text-align:center;margin-bottom:8px"></div><div class="bar"><button id="vsay">🔊</button><button id="vno">🔁 Belum</button><button id="vok">✅ Hafal</button></div></div></details>
 </main>
 <script>
 const $=i=>document.getElementById(i),player=new Audio();let history=[],busy=false;
 let saved=[];try{saved=JSON.parse(localStorage.recaps||'[]')}catch(e){}
 function add(tag,text,box,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;$(box).append(e);return e}
-async function api(n,b){const r=await fetch('/api/'+n,{method:'POST',headers:{'x-code':localStorage.code||''},body:JSON.stringify({...b,mood,topic:$('topic').value,review:(n==='token'||!history.length)?pick():[]})});const j=await r.json();
-  if(r.status===401&&!api.retry){const c=prompt('Masukin kode akses:');if(c){localStorage.code=c;api.retry=1;try{return await api(n,b)}finally{api.retry=0}}}
+async function api(n,b){const r=await fetch('/api/'+n,{method:'POST',body:JSON.stringify({...b,mood,slow,topic:$('topic').value,review:(n==='token'||!history.length)?pick():[]})});const j=await r.json();
   if(!r.ok)throw Error(j.error);return j}
 function pick(){let m=[];try{m=JSON.parse(localStorage.mistakes||'[]')}catch(e){}return m.sort(()=>Math.random()-.5).slice(0,3)}
 function streak(){const d=new Set(saved.map(x=>x.iso));let n=0,c=new Date();if(!d.has(c.toLocaleDateString('en-CA')))c.setDate(c.getDate()-1);
@@ -99,13 +101,26 @@ function show(){$('recaps').textContent='';saved.forEach(r=>add('pre',`${r.date}
 $('end').onclick=async()=>{
   if(busy||!history.length)return;busy=true;$('status').textContent='Bikin recap…';
   try{const r=await api('recap',{history});saved.unshift({...r,date:new Date().toLocaleDateString('id-ID'),iso:new Date().toLocaleDateString('en-CA')});
+    try{const v=JSON.parse(localStorage.vocab||'[]'),nv=[].concat(r.vocab||[]).map(String).filter(x=>!v.includes(x));localStorage.vocab=JSON.stringify([...nv,...v].slice(0,150));loadDeck();card()}catch(e){}
     try{const m=JSON.parse(localStorage.mistakes||'[]');localStorage.mistakes=JSON.stringify([...[].concat(r.mistakes||[]).map(String),...m].slice(0,30))}catch(e){}
     try{localStorage.recaps=JSON.stringify(saved.slice(0,60))}catch(e){}
     history=[];$('chat').textContent='';$('status').textContent='';show();streak();
   }catch(e){$('status').textContent=e.message}
   busy=false;
 };
-let mood='lembut',ctx,an;
+let mood='lembut',ctx,an,slow=false,deck=[],vi=0,flip=false;
+$('slow').onclick=()=>{slow=!slow;$('slow').setAttribute('aria-pressed',slow);$('slow').textContent='🐢 Bicara pelan: '+(slow?'nyala':'mati')};
+function known(){try{return JSON.parse(localStorage.known||'[]')}catch(e){return[]}}
+function loadDeck(){try{const k=known();deck=JSON.parse(localStorage.vocab||'[]').filter(x=>!k.includes(x)).sort(()=>Math.random()-.5)}catch(e){deck=[]}vi=0;flip=false}
+function card(){
+  const c=$('card');c.classList.toggle('flip',flip);$('vcount').textContent=deck.length?(vi+1)+' / '+deck.length+' kartu belum hafal':'';
+  if(!deck.length){c.textContent=known().length?'Semua kartu udah hafal 🎉':'Belum ada kartu. Bikin recap dulu.';return}
+  const [w,m]=deck[vi].split('=').map(x=>x.trim());c.textContent=flip?(m||w):w}
+$('card').onclick=()=>{flip=!flip;card()};
+$('vno').onclick=()=>{if(deck.length){vi=(vi+1)%deck.length;flip=false;card()}};
+$('vok').onclick=()=>{if(!deck.length)return;localStorage.known=JSON.stringify([...known(),deck[vi]]);deck.splice(vi,1);if(vi>=deck.length)vi=0;flip=false;card()};
+$('vsay').onclick=()=>{if(deck.length){sync();say(deck[vi].split('=')[0].trim())}};
+loadDeck();card();
 function sync(){
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   if(!ctx){ctx=new C();an=ctx.createAnalyser();an.fftSize=512;ctx.createMediaElementSource(player).connect(an);an.connect(ctx.destination)}

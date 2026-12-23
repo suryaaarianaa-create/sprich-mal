@@ -58,21 +58,21 @@ const routes={
     return json('Tulis persis ucapan bahasa Jerman di rekaman ini, jangan diperbaiki. Kalau tidak ada ucapan, kosongkan. JSON: {"text":"..."}',
       [{role:'user',parts:[{inlineData:{mimeType:String(mime).split(';')[0],data:String(audio)}}]}]);
   },
-  async token({level,mood,topic,review}){
+  async token({level,mood,topic,review,slow}){
     const m=moodOf(mood),at=ms=>new Date(Date.now()+ms).toISOString();
     const model='models/'+(process.env.LIVE_MODEL||'gemini-4-live');
     const r=await fetch('https://generativelanguage.googleapis.com/v1alpha/auth_tokens',{method:'POST',
       headers:{'content-type':'application/json','x-goog-api-key':KEY},
       body:JSON.stringify({uses:1,expireTime:at(30*60000),newSessionExpireTime:at(60000),bidiGenerateContentSetup:{model,
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:m.voice}}}},
-        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Ikuti level ini dengan ketat: ${levelOf(level)} ${extra({topic,review})} Ini telepon: jawab pendek dan spontan: obrolan dalam bahasa Indonesia, kalimat latihan dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia.`}]},
+        systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Ikuti level ini dengan ketat: ${levelOf(level)} ${extra({topic,review})} ${slow?"Bicaralah pelan dan jelas, beri jeda antar kalimat. ":""}Ini telepon: jawab pendek dan spontan: obrolan dalam bahasa Indonesia, kalimat latihan dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia.`}]},
         contextWindowCompression:{slidingWindow:{}},inputAudioTranscription:{},outputAudioTranscription:{}}})});
     const j=await r.json();
     if(!r.ok)throw new Error(j.error?.message||r.status);
     return {token:j.name,model};
   },
-  async tts({text,mood}){
-    const p=await gemini(TTS,{contents:[{role:'user',parts:[{text:String(text).slice(0,900),speech_metadata:{style:moodOf(mood).style}}]}],
+  async tts({text,mood,slow}){
+    const p=await gemini(TTS,{contents:[{role:'user',parts:[{text:String(text).slice(0,900),speech_metadata:{style:moodOf(mood).style+(slow?", speaking slowly and clearly with clear pauses":"")}}]}],
       generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:moodOf(mood).voice}}}});
     const d=p.find(x=>x.inlineData).inlineData;
     let buf=Buffer.from(d.data,'base64');
@@ -85,7 +85,6 @@ async function handler(req,res){
   if(req.method==='GET')return send(200,fs.readFileSync(path.join(__dirname,'public/index.html')),'text/html; charset=utf-8');
   const fn=req.url.replace('/api/','');
   if(req.method!=='POST'||!Object.hasOwn(routes,fn))return send(404,'{}');
-  if(process.env.ACCESS_CODE&&req.headers['x-code']!==process.env.ACCESS_CODE)return send(401,'{"error":"Kode akses salah."}');
   const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').pop().trim();
   if(limited(ip)||overDaily())return send(429,'{"error":"Kebanyakan request, coba lagi nanti."}');
   let raw='';
