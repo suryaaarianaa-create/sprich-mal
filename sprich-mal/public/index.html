@@ -2,57 +2,84 @@
 <title>Sprich mal mit Lena</title>
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#6c4cf1">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lena">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f4ff;--card:#fff;--ink:#1d1735;--sub:#736d8c;--a:#6c4cf1;--soft:#e7e1ff}
-body[data-mood=pemarah]{--a:#ef4438;--soft:#ffe0da}
-@media(prefers-color-scheme:dark){:root{--bg:#120f22;--card:#1e1a34;--ink:#f3f1ff;--sub:#a7a1c2;--soft:#2b2352}body[data-mood=pemarah]{--soft:#4a1d24}}
-*{box-sizing:border-box}html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:500 15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
-.app{height:100%;height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
-header{display:flex;justify-content:space-between;align-items:center}h1{font-size:1.25rem;margin:0}header small{display:block;color:var(--sub);font-size:.8rem}
-button,input,select{font:inherit;color:var(--ink);background:var(--card);border:0;border-radius:999px;padding:11px 16px;box-shadow:0 4px 14px #2a1a6614}
-button{cursor:pointer;font-weight:800;transition:transform .15s}button:active{transform:scale(.95)}:focus-visible{outline:3px solid var(--a)}
-.stage{flex:none;height:min(30vh,240px);min-height:160px;border-radius:32px;display:grid;place-items:center;background:radial-gradient(circle,var(--card) 0 18%,var(--soft) 75%);transition:background .4s;overflow:hidden}
-#face{width:210px;height:132px;border-radius:66px;background:#fff;border:12px solid var(--a);position:relative;box-shadow:0 0 0 14px #ffffff55,0 18px 30px #2a1a6633;animation:float 3s ease-in-out infinite}
+:root{--bg:#f4f1ff;--card:#fff;--ink:#1d1735;--sub:#756f8e;--a:#6c4cf1;--a2:#a78bfa;--soft:#e9e3ff;--line:#e4defa;--shadow:0 6px 20px #3a24a41a}
+body[data-mood=pemarah]{--a:#ef4438;--a2:#ff8a7a;--soft:#ffe3dd;--line:#ffd3cb}
+@media(prefers-color-scheme:dark){:root{--bg:#110e20;--card:#1c1833;--ink:#f3f1ff;--sub:#a9a3c6;--soft:#2a2350;--line:#2f2858;--shadow:0 6px 20px #0006}body[data-mood=pemarah]{--soft:#4a1d24;--line:#5a2530}}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%}
+body{background:radial-gradient(900px 400px at 50% -10%,var(--soft),transparent),var(--bg);color:var(--ink);font:500 15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;transition:background .4s}
+.app{height:100%;height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;padding:10px 14px 0}
+header{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 8px}
+h1{font-size:1.3rem;margin:0;letter-spacing:-.02em}header small{display:block;color:var(--sub);font-size:.78rem;font-weight:700}
+h2{font-size:1.15rem;margin:4px 0 2px}.hint{color:var(--sub);margin:0 0 12px;font-size:.88rem}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;box-shadow:var(--shadow);max-width:100%}
+select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);background-position:calc(100% - 17px) 55%,calc(100% - 12px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+button{cursor:pointer;font-weight:800;transition:transform .15s,filter .2s}button:active{transform:scale(.96)}button:hover{filter:brightness(1.04)}:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.primary,#live,#mstart,#pgo,#end{background:linear-gradient(135deg,var(--a),var(--a2));color:#fff;border:0}
+#level{border-radius:999px;font-weight:800;padding:8px 32px 8px 16px}
+.stage{flex:none;height:min(27vh,215px);min-height:130px;border-radius:30px;display:grid;place-items:center;position:relative;background:radial-gradient(circle at 50% 45%,var(--card) 0 20%,var(--soft) 78%);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden;transition:height .3s,background .4s}
+.app:not([data-tab=chat]) .stage{height:110px;min-height:0}.app:not([data-tab=chat]) #face{zoom:.55}
+#pill{position:absolute;top:10px;right:12px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-weight:800;font-size:.85rem;font-variant-numeric:tabular-nums}
+#face{width:210px;height:132px;border-radius:66px;background:#fff;border:12px solid var(--a);position:relative;box-shadow:0 14px 28px #2a1a6633;animation:float 3s ease-in-out infinite;transition:border-color .4s}
 .eye{position:absolute;top:36px;left:54px;width:17px;height:23px;border-radius:50%;background:#1d1735;animation:blink 4s infinite}.eye+.eye{left:115px}
-.brow{position:absolute;top:21px;left:50px;width:26px;height:5px;border-radius:3px;background:#1d1735;opacity:0}.brow+.brow{left:110px}
+.brow{position:absolute;top:21px;left:50px;width:26px;height:5px;border-radius:3px;background:#1d1735;opacity:0;transition:opacity .3s}.brow+.brow{left:110px}
 #mouth{position:absolute;left:50%;top:70px;width:30px;height:6px;margin-left:-15px;background:#1d1735;border-radius:8px 8px 22px 22px}
 [data-mood=pemarah] .brow,.kesal .brow{opacity:1;transform:rotate(20deg)}[data-mood=pemarah] .brow+.brow,.kesal .brow+.brow{transform:rotate(-20deg)}
 .senang .eye{height:11px;border-radius:12px 12px 0 0}.kaget .eye{height:29px;top:31px}.think .eye{transform:translate(5px,-7px)}
 .talk{animation:talk .6s ease-out infinite!important}
-@keyframes talk{0%{box-shadow:0 0 0 4px #ffffffaa}100%{box-shadow:0 0 0 30px #ffffff00}}@keyframes float{50%{transform:translateY(-6px)}}@keyframes blink{95%{transform:scaleY(.1)}}
-.moods{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--card);border-radius:999px}
-.moods button{box-shadow:none;padding:8px;color:var(--sub)}.moods [aria-pressed=true]{background:var(--a);color:#fff}
-#chat{flex:1;min-height:60px;overflow-y:auto;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-#chat:empty::after{content:"Tekan tombol telepon, lalu bilang \201EHallo!\201C";margin:auto;color:var(--sub);text-align:center}
-#chat p{margin:0;max-width:86%;padding:10px 15px;background:var(--card);border-radius:20px 20px 20px 6px;white-space:pre-wrap;animation:pop .25s}
-#chat p.me{align-self:flex-end;background:var(--a);color:#fff;border-radius:20px 20px 6px 20px}#chat p button{padding:3px 12px;background:var(--soft)}
+@keyframes talk{0%{box-shadow:0 0 0 4px #ffffffaa}100%{box-shadow:0 0 0 30px #fff0}}@keyframes float{50%{transform:translateY(-6px)}}@keyframes blink{95%{transform:scaleY(.1)}}
+.views{flex:1;min-height:0;position:relative;margin-top:10px}
+.tab{position:absolute;inset:0;display:none;flex-direction:column;gap:10px;overflow-y:auto;padding:2px 2px 12px}
+.tab.on{display:flex;animation:fade .25s}@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 16px;box-shadow:var(--shadow)}
+.moods{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;flex:none}
+.moods button{box-shadow:none;border:0;border-radius:999px;padding:9px;color:var(--sub);background:transparent}.moods [aria-pressed=true]{background:var(--a);color:#fff}
+.row{display:flex;gap:8px;align-items:center;flex:none}.row>select{flex:1;min-width:0}
+#chat{flex:1;min-height:70px;overflow-y:auto;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:2px}
+#chat:empty::after{content:"Tekan telepon, lalu bilang \201EHallo!\201C\A atau ketik di bawah";white-space:pre;margin:auto;color:var(--sub);text-align:center}
+#chat p{margin:0;max-width:86%;padding:10px 15px;background:var(--card);border:1px solid var(--line);border-radius:20px 20px 20px 6px;white-space:pre-wrap;animation:pop .25s;box-shadow:var(--shadow)}
+#chat p.me{align-self:flex-end;background:linear-gradient(135deg,var(--a),var(--a2));color:#fff;border:0;border-radius:20px 20px 6px 20px}
+#chat p button{padding:3px 12px;background:var(--soft);box-shadow:none;border-radius:999px}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}}
-#status{text-align:center;color:var(--sub);font-size:.85rem;min-height:1.3em}
-#live{background:var(--a);color:#fff;padding:15px;font-size:1.05rem}
-.bar{display:flex;gap:8px}#text{flex:1;min-width:0}
-details{text-align:center;color:var(--sub)}summary{cursor:pointer;font-weight:800}
-.panel{max-height:30vh;overflow:auto;text-align:left;color:var(--ink);padding-top:8px}#end{width:100%}pre{white-space:pre-wrap;font:inherit;background:var(--card);border-radius:18px;padding:14px}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
-#card{background:var(--card);border-radius:24px;padding:28px 16px;font-size:1.4rem;text-align:center;font-weight:800;cursor:pointer;margin-bottom:8px}#card.flip{background:var(--soft)}#mpanel{background:var(--card);border-radius:20px;padding:12px 16px;font-size:.9rem}#mpanel b{display:block;margin-bottom:4px}#mpanel small{color:var(--sub)}#dcard{background:var(--card);border-radius:24px;padding:22px 16px;font-size:1.25rem;text-align:center;font-weight:800;margin-bottom:8px}#dcard small{display:block;font-weight:500;color:var(--sub);font-size:.85rem;margin-top:6px}.stage{position:relative}#pill{position:absolute;top:12px;right:14px;background:var(--card);border-radius:999px;padding:6px 14px;font-weight:800;font-variant-numeric:tabular-nums}#slow{font-size:.85rem;padding:8px 14px}
+#status{text-align:center;color:var(--sub);font-size:.85rem;min-height:1.3em;flex:none}
+#live{padding:14px;font-size:1.02rem;border-radius:18px;flex:none}
+.composer{display:flex;gap:8px;flex:none}#text{flex:1;min-width:0;border-radius:999px}#mic,#send{border-radius:999px}#send{background:var(--a);color:#fff;border:0}
+#mpanel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 14px;font-size:.88rem;flex:none}#mpanel b{display:block;margin-bottom:2px}#mpanel small{color:var(--sub)}
+#card,#dcard{background:linear-gradient(160deg,var(--card),var(--soft));border:1px solid var(--line);border-radius:26px;padding:34px 16px;font-size:1.45rem;text-align:center;font-weight:800;box-shadow:var(--shadow);transition:background .3s}
+#card{cursor:pointer;min-height:150px;display:grid;place-items:center}#card.flip{background:linear-gradient(160deg,var(--a),var(--a2));color:#fff}
+#dcard small{display:block;font-weight:500;color:var(--sub);font-size:.85rem;margin-top:8px}
+#vcount,#dmode,#pstate{text-align:center;color:var(--sub);font-size:.88rem}
+.actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+pre{white-space:pre-wrap;font:inherit;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:0 0 8px}
+nav{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin:0 -14px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+nav button{box-shadow:none;border:0;background:transparent;border-radius:14px;padding:6px 2px;font-size:.68rem;color:var(--sub);display:grid;gap:0;justify-items:center}
+nav button span{font-size:1.3rem;line-height:1.3}nav [aria-current=true]{color:var(--a);background:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<main class="app">
+<main class="app" data-tab="chat">
 <header><div><h1>Lena</h1><small id="streak">Mentor Jerman AI</small></div><select id="level" aria-label="Level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select></header>
 <div class="stage"><div id="pill" hidden></div><div id="face" role="img" aria-label="Karakter Lena"><i class="brow"></i><i class="brow"></i><i class="eye"></i><i class="eye"></i><i id="mouth"></i></div></div>
+<div class="views">
+<section id="t-chat" class="tab on">
 <div class="moods"><button data-m="lembut" aria-pressed="true">🌷 Lembut</button><button data-m="pemarah" aria-pressed="false">🔥 Pemarah</button></div>
-<select id="topic" aria-label="Topik"><option>Ngobrol bebas</option><option>Perkenalan diri</option><option>Kegiatan sehari-hari</option><option>Pesan makanan di restoran</option><option>Belanja</option><option>Tanya arah dan transportasi</option><option>Wawancara kerja</option><option>Kerja dan kuliah di Jerman</option></select>
-<select id="mission" aria-label="Misi roleplay"></select>
-<div id="mpanel" hidden></div><button id="mstart" hidden>▶ Mulai misi (Lena buka duluan)</button>
-<select id="voice" aria-label="Suara Lena"><option value="">🎙️ Suara: otomatis (ikut mode)</option><option>Kore</option><option>Aoede</option><option>Leda</option><option>Zephyr</option><option>Puck</option><option>Charon</option><option>Sulafat</option><option>Gacrux</option></select>
-<button id="slow" aria-pressed="false">🐢 Bicara pelan: mati</button>
+<div class="row"><select id="topic" aria-label="Topik"><option>Ngobrol bebas</option><option>Perkenalan diri</option><option>Kegiatan sehari-hari</option><option>Pesan makanan di restoran</option><option>Belanja</option><option>Tanya arah dan transportasi</option><option>Wawancara kerja</option><option>Kerja dan kuliah di Jerman</option></select></div>
+<div id="mpanel" hidden></div>
 <div id="chat"></div><div id="status" aria-live="polite"></div>
 <button id="live">📞 Mulai ngobrol live</button>
-<div class="bar"><button id="mic" aria-label="Bicara">🎤</button><input id="text" placeholder="Atau ketik di sini…"><button id="send">Kirim</button></div>
-<details><summary>Recap latihan</summary><div class="panel"><button id="end">✨ Selesai dan bikin recap</button><div id="recaps"></div></div></details>
-<details><summary>⏱️ Pomodoro</summary><div class="panel"><div class="bar"><select id="pf" aria-label="Fokus"><option value="15">Fokus 15 menit</option><option value="25" selected>Fokus 25 menit</option><option value="45">Fokus 45 menit</option></select><select id="pb" aria-label="Istirahat"><option value="5" selected>Istirahat 5 menit</option><option value="10">Istirahat 10 menit</option></select></div><button id="pgo" style="width:100%;margin-top:8px">▶ Mulai Pomodoro</button><div id="pstate" style="text-align:center;margin-top:8px"></div></div></details>
-<details id="drill"><summary>🎯 Latihan ngomong</summary><div class="panel"><div id="dmode" style="color:var(--sub);margin-bottom:6px"></div><div id="dcard"></div><div class="bar"><button id="dsay">🔊</button><button id="drec">🎤 Rekam</button><button id="dnext">⏭</button></div><pre id="dres" hidden></pre></div></details>
-<details><summary>Flashcard</summary><div class="panel"><div id="card"></div><div id="vcount" style="text-align:center;margin-bottom:8px"></div><div class="bar"><button id="vsay">🔊</button><button id="vno">🔁 Belum</button><button id="vok">✅ Hafal</button></div></div></details>
+<div class="composer"><button id="mic" aria-label="Bicara">🎤</button><input id="text" placeholder="Atau ketik di sini…"><button id="send">Kirim</button></div>
+</section>
+<section id="t-misi" class="tab"><h2>Misi roleplay</h2><p class="hint">Lena jadi pelayan, HRD, atau petugas stasiun. Selesaikan 3 tujuan pakai bahasa Jerman. Daftar misi ikut level di kanan atas.</p>
+<select id="mission" aria-label="Misi roleplay"></select><button id="mstart" hidden>▶ Mulai misi (Lena buka duluan)</button></section>
+<section id="t-latih" class="tab"><h2>Latihan ngomong</h2><div id="dmode"></div><div id="dcard"></div><div class="actions"><button id="dsay">🔊 Dengar</button><button id="drec">🎤 Rekam</button><button id="dnext">⏭ Lanjut</button></div><pre id="dres" hidden></pre></section>
+<section id="t-kartu" class="tab"><h2>Flashcard</h2><div id="card"></div><div id="vcount"></div><div class="actions"><button id="vsay">🔊 Dengar</button><button id="vno">🔁 Belum</button><button id="vok">✅ Hafal</button></div></section>
+<section id="t-lain" class="tab"><h2>Lainnya</h2>
+<div class="card"><b>⏱️ Pomodoro</b><p class="hint">Lena yang ngitung dan ngingetin pakai suara.</p><div class="row"><select id="pf" aria-label="Fokus"><option value="15">Fokus 15 menit</option><option value="25" selected>Fokus 25 menit</option><option value="45">Fokus 45 menit</option></select><select id="pb" aria-label="Istirahat"><option value="5" selected>Istirahat 5 menit</option><option value="10">Istirahat 10 menit</option></select></div><button id="pgo" style="width:100%;margin-top:10px">▶ Mulai Pomodoro</button><div id="pstate" style="margin-top:8px"></div></div>
+<div class="card"><b>🎙️ Suara</b><div class="row" style="margin-top:10px"><select id="voice" aria-label="Suara Lena"><option value="">Otomatis (ikut mode)</option><option>Kore</option><option>Aoede</option><option>Leda</option><option>Zephyr</option><option>Puck</option><option>Charon</option><option>Sulafat</option><option>Gacrux</option></select><button id="slow" aria-pressed="false">🐢 Bicara pelan: mati</button></div></div>
+<div class="card"><b>📒 Recap latihan</b><button id="end" style="width:100%;margin:10px 0">✨ Selesai dan bikin recap</button><div id="recaps"></div></div>
+</section>
+</div>
+<nav><button data-tab="chat" aria-current="true"><span>💬</span>Ngobrol</button><button data-tab="misi"><span>🎭</span>Misi</button><button data-tab="latih"><span>🎯</span>Latihan</button><button data-tab="kartu"><span>🃏</span>Kartu</button><button data-tab="lain"><span>⚙️</span>Lainnya</button></nav>
 </main>
 <script>
 const $=i=>document.getElementById(i),player=new Audio();let history=[],busy=false;
@@ -170,15 +197,9 @@ $('drec').onclick=async()=>{
   }catch(e){drRec=null;$('dres').hidden=false;$('dres').textContent='Mic ditolak. Izinkan mikrofon di browser.'}
 };
 let mission=null;const doneSet=new Set();
-const MISSIONS={
-A1:[{t:'☕ Pesan di kafe',role:'Kellnerin di sebuah kafe di Berlin',scene:'Pelajar masuk kafe dan mau memesan',goals:['Pesan 2 kopi dan 1 kue','Tanya harganya','Bayar']},
-{t:'👋 Kenalan di pesta',role:'teman baru di sebuah pesta kecil',scene:'Kalian baru pertama ketemu',goals:['Sebut nama dan asal','Bilang tinggal di mana','Tanya balik pekerjaan atau kuliahnya']}],
-A2:[{t:'🚆 Beli tiket kereta',role:'petugas loket di Hauptbahnhof',scene:'Pelajar mau ke München',goals:['Beli tiket ke München','Tanya jam berangkat','Tanya nomor peron']},
-{t:'🏨 Cek-in hotel',role:'Rezeptionist di sebuah hotel',scene:'Pelajar baru tiba dan mau cek-in',goals:['Sebut nama dan reservasi','Minta kamar yang tenang','Tanya jam sarapan']}],
-B1:[{t:'💼 Wawancara kerja paruh waktu',role:'HRD sebuah toko buku',scene:'Wawancara pekerjaan paruh waktu',goals:['Ceritakan pengalaman','Sebut kelebihan diri','Diskusikan jadwal kerja']},
-{t:'📦 Komplain barang rusak',role:'staf toko elektronik',scene:'Pelajar membawa barang yang rusak',goals:['Jelaskan masalahnya','Minta tukar atau uang kembali','Sepakati solusinya']}],
-B2:[{t:'🏠 Cari apartemen',role:'Vermieter yang agak cerewet',scene:'Melihat apartemen untuk disewa',goals:['Tanya Nebenkosten','Tanya Kaution','Atur jadwal pindah']},
-{t:'💬 Debat WFH vs kantor',role:'rekan kerja yang beda pendapat',scene:'Debat ringan soal kerja dari rumah',goals:['Sampaikan pendapat dengan alasan','Bantah satu argumennya','Capai kesimpulan bersama']}]};
+const MISSIONS={"A1": [{"t": "☕ Pesan di kafe", "role": "Kellnerin di sebuah kafe di Berlin", "scene": "Pelajar masuk kafe dan mau memesan", "goals": ["Pesan 2 kopi dan 1 kue", "Tanya harganya", "Bayar"]}, {"t": "👋 Kenalan di pesta", "role": "teman baru di sebuah pesta kecil", "scene": "Kalian baru pertama ketemu", "goals": ["Sebut nama dan asal", "Bilang tinggal di mana", "Tanya balik pekerjaan atau kuliahnya"]}, {"t": "🥖 Beli roti", "role": "penjual di Bäckerei", "scene": "Pelajar mau beli roti pagi hari", "goals": ["Pesan 3 Brötchen", "Tanya harga", "Bayar dan ucapkan terima kasih"]}, {"t": "🍎 Beli buah di pasar", "role": "penjual buah di pasar", "scene": "Pelajar belanja buah", "goals": ["Beli apel dan pisang", "Sebut jumlahnya", "Tanya total harga"]}, {"t": "🚻 Tanya arah di stasiun", "role": "petugas informasi di stasiun", "scene": "Pelajar tersesat di stasiun", "goals": ["Tanya letak toilet", "Tanya letak loket tiket", "Ucapkan terima kasih"]}, {"t": "🚌 Tanya bus", "role": "sesama penumpang di halte", "scene": "Pelajar menunggu bus", "goals": ["Tanya bus ke pusat kota", "Tanya jam berangkat", "Tanya harga tiket"]}, {"t": "🏡 Kenalan sama tetangga", "role": "tetangga baru di apartemen", "scene": "Berpapasan di tangga", "goals": ["Sapa dan sebut nama", "Bilang tinggal di lantai berapa", "Tanya nama tetangga dan sudah lama tinggal di sini"]}, {"t": "📸 Minta tolong difotoin", "role": "turis lain di dekat monumen", "scene": "Pelajar mau foto", "goals": ["Minta tolong difotoin", "Ucapkan terima kasih", "Tanya asal turis itu"]}], "A2": [{"t": "🚆 Beli tiket kereta", "role": "petugas loket di Hauptbahnhof", "scene": "Pelajar mau ke München", "goals": ["Beli tiket ke München", "Tanya jam berangkat", "Tanya nomor peron"]}, {"t": "🏨 Cek-in hotel", "role": "Rezeptionist di sebuah hotel", "scene": "Pelajar baru tiba dan mau cek-in", "goals": ["Sebut nama dan reservasi", "Minta kamar yang tenang", "Tanya jam sarapan"]}, {"t": "🩺 Ke dokter", "role": "dokter umum yang ramah", "scene": "Pelajar merasa tidak enak badan", "goals": ["Jelaskan gejala (sakit kepala dan demam)", "Jawab pertanyaan dokter", "Tanya cara minum obat"]}, {"t": "👕 Beli baju", "role": "pramuniaga toko baju", "scene": "Pelajar cari jaket", "goals": ["Tanya jaket ukuran M", "Minta coba di kamar pas", "Tanya harga dan diskon"]}, {"t": "📞 Reservasi restoran via telepon", "role": "pegawai restoran", "scene": "Pelajar menelepon untuk reservasi", "goals": ["Pesan meja untuk 4 orang", "Sebut hari dan jam", "Bilang ada yang alergi kacang"]}, {"t": "🏛️ Tanya arah ke museum", "role": "warga lokal yang ramah", "scene": "Pelajar mencari museum", "goals": ["Tanya arah ke museum", "Tanya jaraknya jalan kaki", "Tanya jam buka"]}, {"t": "📦 Kirim paket di kantor pos", "role": "petugas kantor pos", "scene": "Pelajar mau kirim paket ke Indonesia", "goals": ["Bilang mau kirim paket ke luar negeri", "Tanya biaya dan lama kirim", "Isi alamat dan bayar"]}, {"t": "🚲 Sewa sepeda", "role": "pemilik tempat sewa sepeda", "scene": "Pelajar mau sewa sepeda sehari", "goals": ["Tanya harga sewa sehari", "Tanya apakah ada helm dan kunci", "Sepakati jam kembali"]}], "B1": [{"t": "💼 Wawancara kerja paruh waktu", "role": "HRD sebuah toko buku", "scene": "Wawancara pekerjaan paruh waktu", "goals": ["Ceritakan pengalaman", "Sebut kelebihan diri", "Diskusikan jadwal kerja"]}, {"t": "📦 Komplain barang rusak", "role": "staf toko elektronik", "scene": "Pelajar membawa barang yang rusak", "goals": ["Jelaskan masalahnya", "Minta tukar atau uang kembali", "Sepakati solusinya"]}, {"t": "🏦 Buka rekening bank", "role": "petugas bank", "scene": "Pelajar baru pindah dan butuh rekening", "goals": ["Jelaskan kamu pelajar atau pekerja", "Tanya biaya bulanan dan kartu", "Tanya cara pakai online banking"]}, {"t": "💊 Di apotek", "role": "apoteker yang teliti", "scene": "Pelajar sedang pilek berat", "goals": ["Jelaskan gejala", "Tanya efek samping obat", "Tanya aturan minum"]}, {"t": "🛏️ WG-Casting (cari teman sekamar)", "role": "penghuni WG yang kepo", "scene": "Pelajar melamar kamar di rumah bersama", "goals": ["Perkenalkan diri dan kebiasaan harian", "Tanya aturan rumah dan biaya", "Jelaskan alasan kamu cocok tinggal di sini"]}, {"t": "🏛️ Anmeldung di kantor warga", "role": "petugas Bürgeramt yang kaku", "scene": "Pelajar mendaftarkan alamat tinggal", "goals": ["Jelaskan kamu baru pindah", "Tanya dokumen yang dibutuhkan", "Tanya kapan dan bagaimana dapat surat konfirmasi"]}, {"t": "🗓️ Minta ubah jadwal ke atasan", "role": "atasan yang sibuk", "scene": "Pelajar mau tukar jam kerja", "goals": ["Sampaikan permintaan dengan sopan", "Beri alasan pakai weil", "Sepakati jadwal baru"]}, {"t": "🎓 Kenalan di kelas kuliah", "role": "mahasiswa lain", "scene": "Hari pertama kuliah", "goals": ["Ceritakan jurusan dan alasan memilihnya", "Tanya pengalaman mereka", "Ajak belajar bareng"]}], "B2": [{"t": "🏠 Cari apartemen", "role": "Vermieter yang agak cerewet", "scene": "Melihat apartemen untuk disewa", "goals": ["Tanya Nebenkosten", "Tanya Kaution", "Atur jadwal pindah"]}, {"t": "💬 Debat WFH vs kantor", "role": "rekan kerja yang beda pendapat", "scene": "Debat ringan soal kerja dari rumah", "goals": ["Sampaikan pendapat dengan alasan", "Bantah satu argumennya", "Capai kesimpulan bersama"]}, {"t": "💰 Negosiasi gaji", "role": "manajer yang hati-hati soal anggaran", "scene": "Evaluasi tahunan", "goals": ["Sebutkan pencapaian dengan spesifik", "Ajukan angka kenaikan", "Dapatkan kesepakatan atau langkah lanjut"]}, {"t": "🚀 Pitch ide startup", "role": "investor yang kritis", "scene": "Presentasi singkat ide bisnis", "goals": ["Jelaskan masalah dan solusi", "Jawab keberatan investor", "Sebut kebutuhan dana dan rencana"]}, {"t": "📡 Komplain internet mati", "role": "petugas call center provider internet", "scene": "Internet mati 5 hari", "goals": ["Jelaskan kronologi masalah", "Minta kompensasi atau perbaikan cepat", "Minta konfirmasi tertulis"]}, {"t": "🚇 Diskusi transportasi kota", "role": "sesama warga di forum warga", "scene": "Rapat warga soal kebijakan transportasi", "goals": ["Sampaikan pendapat dan alasan", "Tanggapi argumen yang berbeda", "Usulkan kompromi"]}, {"t": "🎓 Wawancara beasiswa", "role": "panitia beasiswa", "scene": "Wawancara beasiswa kuliah di Jerman", "goals": ["Jelaskan motivasi", "Ceritakan rencana studi dan karier", "Jawab pertanyaan tentang kelemahanmu"]}, {"t": "🤝 Mediasi konflik tetangga", "role": "tetangga yang kesal soal kebisingan", "scene": "Kalian membahas masalah dengan tenang", "goals": ["Dengarkan dan akui keluhannya", "Jelaskan sudut pandangmu dengan sopan", "Capai kesepakatan konkret"]}]};
+const TOPICS={"A1": ["Ngobrol bebas", "Perkenalan diri", "Keluarga", "Angka, umur, dan tanggal", "Warna dan benda sehari-hari", "Makanan dan minuman favorit", "Hobi", "Cuaca", "Jam dan hari dalam seminggu", "Rumah dan kamar", "Belanja dasar", "Salam dan sopan santun"], "A2": ["Ngobrol bebas", "Kegiatan sehari-hari", "Pesan makanan di restoran", "Belanja pakaian", "Tanya arah dan transportasi", "Ke dokter", "Liburan dan hotel", "Rencana akhir pekan", "Pekerjaan dan rutinitas", "Membuat janji lewat telepon", "Menyewa kamar", "Kuliah dan sekolah"], "B1": ["Ngobrol bebas", "Wawancara kerja", "Kerja dan kuliah di Jerman", "Pengalaman dan kenangan", "Kesehatan dan gaya hidup", "Lingkungan dan daur ulang", "Teknologi sehari-hari", "Budaya dan tradisi", "Berita dan media", "Impian dan rencana masa depan", "Hubungan dan pertemanan", "Birokrasi di Jerman"], "B2": ["Ngobrol bebas", "Politik dan masyarakat", "Ekonomi dan karier", "Sistem pendidikan", "AI dan masa depan kerja", "Perubahan iklim", "Film dan budaya populer", "Etika dan dilema moral", "Filosofi hidup", "Kesenjangan sosial", "Globalisasi", "Sejarah Jerman"]};
+function fillTopics(){const s=$('topic');s.textContent='';(TOPICS[$('level').value]||[]).forEach(t=>{const o=document.createElement('option');o.textContent=t;s.append(o)})}
 function fillMissions(){const s=$('mission');s.textContent='';const o=document.createElement('option');o.value='';o.textContent='🎭 Tanpa misi';s.append(o);
   (MISSIONS[$('level').value]||[]).forEach((m,i)=>{const x=document.createElement('option');x.value=i;x.textContent=m.t;s.append(x)})}
 function renderPanel(){const p=$('mpanel');p.hidden=!mission;p.textContent='';if(!mission)return;
@@ -187,7 +208,7 @@ function renderPanel(){const p=$('mpanel');p.hidden=!mission;p.textContent='';if
 function el2(t,x){const e=document.createElement(t);e.textContent=x;return e}
 function markDone(a){if(!mission)return;[].concat(a||[]).forEach(i=>Number.isInteger(i)&&doneSet.add(i));renderPanel();if(doneSet.size>=mission.goals.length)$('status').textContent='Misi selesai! 🎉'}
 function pickMission(){const i=$('mission').value;mission=i===''?null:{...MISSIONS[$('level').value][i]};doneSet.clear();hang();history=[];$('chat').textContent='';$('status').textContent='';renderPanel();$('mstart').hidden=!mission}
-$('mission').onchange=pickMission;$('level').onchange=()=>{fillMissions();pickMission();di=0;drawDrill()};fillMissions();drawDrill();
+$('mission').onchange=pickMission;$('level').onchange=()=>{fillTopics();fillMissions();pickMission();di=0;drawDrill()};fillTopics();fillMissions();drawDrill();
 $('mstart').onclick=async()=>{
   if(busy||!mission)return;busy=true;sync();hang();$('chat').textContent='';history=[];doneSet.clear();renderPanel();$('face').className='think';$('status').textContent='Lena nyiapin adegan…';
   const next=[{role:'user',text:'[Mulai adegan: sapa aku dan buka percakapan sesuai perananmu]'}];
@@ -299,4 +320,8 @@ $('pgo').onclick=()=>{
 };
 show();streak();
 new MutationObserver(()=>$('chat').lastChild?.scrollIntoView({block:'nearest'})).observe($('chat'),{childList:true});
+
+function go(t){document.querySelector('.app').dataset.tab=t;document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+$('mstart').addEventListener('click',()=>go('chat'));
 </script></html>
