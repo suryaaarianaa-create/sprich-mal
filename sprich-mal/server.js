@@ -1,5 +1,5 @@
 const http=require('http'),fs=require('fs'),path=require('path');
-const KEYS=[process.env.GEMINI_API_KEY,process.env.GEMINI_API_KEY_2].filter((v,i,a)=>v&&a.indexOf(v)===i);
+const KEYS=[process.env.GEMINI_API_KEY_2,process.env.GEMINI_API_KEY].filter((v,i,a)=>v&&a.indexOf(v)===i);
 const CHAT=process.env.CHAT_MODEL||'gemini-4-hydrogen';
 const TTS=process.env.TTS_MODEL||'gemini-3.8-flash-lite-tts';
 const VOICE=process.env.VOICE||'Kore';
