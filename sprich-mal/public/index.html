@@ -70,6 +70,15 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-g
 #status:not(:empty){background:var(--soft);border-radius:999px;padding:6px 14px;align-self:center;max-width:100%}
 #card{box-shadow:0 10px 0 -4px var(--soft),0 20px 0 -8px var(--line);margin-bottom:22px}
 nav [aria-current=true] span{animation:hop .35s}@keyframes hop{40%{transform:translateY(-5px)}}
+#mlist{flex:none}#mgrid{display:grid;gap:10px}
+.mcard{text-align:left;display:grid;gap:2px;padding:14px 16px;border-radius:18px}.mcard small{font-weight:500;color:var(--sub)}
+#mplay{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}#mplay .card{flex:none;padding:10px 14px}#mgoals div{font-size:.9rem}
+#mchat{flex:1;min-height:60px;overflow-y:auto;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#mchat p{margin:0;max-width:86%;padding:10px 15px;background:var(--card);border:1px solid var(--line);border-radius:20px 20px 20px 6px;white-space:pre-wrap;box-shadow:var(--shadow)}
+#mchat p.me{align-self:flex-end;background:linear-gradient(135deg,var(--a),var(--a2));color:#fff;border:0;border-radius:20px 20px 6px 20px}
+#mchat p button{padding:3px 12px;margin-top:6px;background:var(--soft);box-shadow:none;border-radius:999px;display:block}
+#mstatus{text-align:center;color:var(--sub);font-size:.85rem;min-height:1.3em;flex:none}
+#err{position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:9;background:#b3261e;color:#fff;border-radius:14px;padding:10px 14px;font-size:.8rem;user-select:text;box-shadow:var(--shadow)}
 </style>
 <main class="app" data-tab="chat">
 <header><div class="brand"><img src="/icon-192.png" alt="" width="40" height="40"><div><h1>Lena</h1><small id="streak">Mentor Jerman AI</small></div></div><select id="level" aria-label="Level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select></header>
@@ -78,15 +87,20 @@ nav [aria-current=true] span{animation:hop .35s}@keyframes hop{40%{transform:tra
 <section id="t-chat" class="tab on">
 <div class="moods"><button data-m="lembut" aria-pressed="true">🌷 Lembut</button><button data-m="pemarah" aria-pressed="false">🔥 Pemarah</button></div>
 <div class="row"><select id="topic" aria-label="Topik"><option>Ngobrol bebas</option><option>Perkenalan diri</option><option>Kegiatan sehari-hari</option><option>Pesan makanan di restoran</option><option>Belanja</option><option>Tanya arah dan transportasi</option><option>Wawancara kerja</option><option>Kerja dan kuliah di Jerman</option></select></div>
-<div id="mpanel" hidden></div>
 <div id="chat"></div><div id="status" aria-live="polite"></div>
 <button id="live">📞 Mulai ngobrol live</button>
 <div id="chips"><button>Hallo, wie geht's?</button><button>Ich möchte Deutsch üben.</button><button>Kannst du bitte langsamer sprechen?</button></div>
 <div class="composer"><button id="mic" aria-label="Bicara">🎤</button><input id="text" placeholder="Atau ketik di sini…"><button id="send">Kirim</button></div>
 </section>
-<section id="t-misi" class="tab"><h2>Misi roleplay</h2><p class="hint">Lena jadi pelayan, HRD, atau petugas stasiun. Selesaikan 3 tujuan pakai bahasa Jerman. Daftar misi ikut level di kanan atas.</p>
-<select id="mission" aria-label="Misi roleplay"></select><button id="mstart" hidden>▶ Mulai misi (Lena buka duluan)</button></section>
-<section id="t-latih" class="tab"><h2>Latihan ngomong</h2><div id="dmode"></div><div id="dcard"></div><div class="actions"><button id="dsay">🔊 Dengar</button><button id="drec">🎤 Rekam</button><button id="dnext">⏭ Lanjut</button></div><pre id="dres" hidden></pre></section>
+<section id="t-misi" class="tab">
+<div id="mlist"><h2>Misi roleplay</h2><p class="hint">Pilih satu situasi. Lena jadi lawan bicaramu dan kamu menyelesaikan 3 tujuan pakai bahasa Jerman. Misi ikut level di kanan atas.</p><div id="mgrid"></div></div>
+<div id="mplay" hidden>
+<div class="card"><b id="mtitle"></b><div id="mscene" class="hint"></div><div id="mgoals"></div></div>
+<div id="mchat"></div><div id="mstatus"></div>
+<div class="composer"><button id="mmic" aria-label="Bicara">🎤</button><input id="mtext" placeholder="Jawab pakai bahasa Jerman…"><button id="msend">Kirim</button></div>
+<div class="actions"><button id="mend">🏁 Selesai &amp; debrief</button><button id="mquit">↩ Ganti misi</button></div>
+</div></section>
+<section id="t-latih" class="tab"><h2>Sprechen: latihan ngomong</h2><div id="dmode"></div><div id="dcard"></div><div class="actions"><button id="dsay">🔊 Dengar</button><button id="drec">🎤 Rekam</button><button id="dnext">⏭ Lanjut</button></div><pre id="dres" hidden></pre></section>
 <section id="t-kartu" class="tab"><h2>Flashcard</h2><div id="card"></div><div id="vcount"></div><div class="actions"><button id="vsay">🔊 Dengar</button><button id="vno">🔁 Belum</button><button id="vok">✅ Hafal</button></div></section>
 <section id="t-lain" class="tab"><h2>Lainnya</h2>
 <div class="card"><b>⏱️ Pomodoro</b><p class="hint">Lena yang ngitung dan ngingetin pakai suara.</p><div class="row"><select id="pf" aria-label="Fokus"><option value="15">Fokus 15 menit</option><option value="25" selected>Fokus 25 menit</option><option value="45">Fokus 45 menit</option></select><select id="pb" aria-label="Istirahat"><option value="5" selected>Istirahat 5 menit</option><option value="10">Istirahat 10 menit</option></select></div><button id="pgo" style="width:100%;margin-top:10px">▶ Mulai Pomodoro</button><div id="pstate" style="margin-top:8px"></div></div>
@@ -94,13 +108,14 @@ nav [aria-current=true] span{animation:hop .35s}@keyframes hop{40%{transform:tra
 <div class="card"><b>📒 Recap latihan</b><button id="end" style="width:100%;margin:10px 0">✨ Selesai dan bikin recap</button><div id="recaps"></div></div>
 </section>
 </div>
-<nav><button data-tab="chat" aria-current="true"><span>💬</span>Ngobrol</button><button data-tab="misi"><span>🎭</span>Misi</button><button data-tab="latih"><span>🎯</span>Latihan</button><button data-tab="kartu"><span>🃏</span>Kartu</button><button data-tab="lain"><span>⚙️</span>Lainnya</button></nav>
+<div id="err" hidden></div>
+<nav><button data-tab="chat" aria-current="true"><span>💬</span>Ngobrol</button><button data-tab="latih"><span>🎯</span>Sprechen</button><button data-tab="misi"><span>🎭</span>Misi</button><button data-tab="kartu"><span>🃏</span>Kartu</button><button data-tab="lain"><span>⚙️</span>Lainnya</button></nav>
 </main>
 <script>
 const $=i=>document.getElementById(i),player=new Audio();let history=[],busy=false;
 let saved=[];try{saved=JSON.parse(localStorage.recaps||'[]')}catch(e){}
 function add(tag,text,box,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;$(box).append(e);return e}
-async function api(n,b){const r=await fetch('/api/'+n,{method:'POST',body:JSON.stringify({...b,mood,slow,mission,voice:$('voice').value,topic:$('topic').value,review:(n==='token'||!history.length)?pick():[]})});const j=await r.json();
+async function api(n,b){const r=await fetch('/api/'+n,{method:'POST',body:JSON.stringify({...b,mood,slow,voice:$('voice').value,topic:$('topic').value,review:(n==='token'||!history.length)?pick():[]})});const j=await r.json();
   if(!r.ok)throw Error(j.error);return j}
 function pick(){let m=[];try{m=JSON.parse(localStorage.mistakes||'[]')}catch(e){}return m.sort(()=>Math.random()-.5).slice(0,3)}
 function streak(){const d=new Set(saved.map(x=>x.iso));let n=0,c=new Date();if(!d.has(c.toLocaleDateString('en-CA')))c.setDate(c.getDate()-1);
@@ -113,7 +128,7 @@ async function send(){
   try{
     const r=await api('chat',{history:next,level:$('level').value});
     history=[...next,{role:'ai',text:r.reply}];$('text').value='';$('status').textContent='';
-    add('p',t,'chat','me');$('face').className=r.emotion||'';markDone(r.done);const p=add('p',r.reply+'\n','chat');
+    add('p',t,'chat','me');$('face').className=r.emotion||'';const p=add('p',r.reply+'\n','chat');
     const b=document.createElement('button');b.textContent='🔊';const spoken=(r.fix?r.fix+' … ':'')+r.reply;b.onclick=()=>say(spoken);p.append(b);say(spoken);
   }catch(e){$('status').textContent=e.message;$('face').className=''}
   busy=false;
@@ -211,26 +226,12 @@ $('drec').onclick=async()=>{
     r.start();$('drec').textContent='⏹ Selesai';setTimeout(()=>{if(r.state==='recording')r.stop()},drill().sec*1000+500);
   }catch(e){drRec=null;$('dres').hidden=false;$('dres').textContent='Mic ditolak. Izinkan mikrofon di browser.'}
 };
-let mission=null;const doneSet=new Set();
+let mission=null;
 const MISSIONS={"A1": [{"t": "☕ Pesan di kafe", "role": "Kellnerin di sebuah kafe di Berlin", "scene": "Pelajar masuk kafe dan mau memesan", "goals": ["Pesan 2 kopi dan 1 kue", "Tanya harganya", "Bayar"]}, {"t": "👋 Kenalan di pesta", "role": "teman baru di sebuah pesta kecil", "scene": "Kalian baru pertama ketemu", "goals": ["Sebut nama dan asal", "Bilang tinggal di mana", "Tanya balik pekerjaan atau kuliahnya"]}, {"t": "🥖 Beli roti", "role": "penjual di Bäckerei", "scene": "Pelajar mau beli roti pagi hari", "goals": ["Pesan 3 Brötchen", "Tanya harga", "Bayar dan ucapkan terima kasih"]}, {"t": "🍎 Beli buah di pasar", "role": "penjual buah di pasar", "scene": "Pelajar belanja buah", "goals": ["Beli apel dan pisang", "Sebut jumlahnya", "Tanya total harga"]}, {"t": "🚻 Tanya arah di stasiun", "role": "petugas informasi di stasiun", "scene": "Pelajar tersesat di stasiun", "goals": ["Tanya letak toilet", "Tanya letak loket tiket", "Ucapkan terima kasih"]}, {"t": "🚌 Tanya bus", "role": "sesama penumpang di halte", "scene": "Pelajar menunggu bus", "goals": ["Tanya bus ke pusat kota", "Tanya jam berangkat", "Tanya harga tiket"]}, {"t": "🏡 Kenalan sama tetangga", "role": "tetangga baru di apartemen", "scene": "Berpapasan di tangga", "goals": ["Sapa dan sebut nama", "Bilang tinggal di lantai berapa", "Tanya nama tetangga dan sudah lama tinggal di sini"]}, {"t": "📸 Minta tolong difotoin", "role": "turis lain di dekat monumen", "scene": "Pelajar mau foto", "goals": ["Minta tolong difotoin", "Ucapkan terima kasih", "Tanya asal turis itu"]}], "A2": [{"t": "🚆 Beli tiket kereta", "role": "petugas loket di Hauptbahnhof", "scene": "Pelajar mau ke München", "goals": ["Beli tiket ke München", "Tanya jam berangkat", "Tanya nomor peron"]}, {"t": "🏨 Cek-in hotel", "role": "Rezeptionist di sebuah hotel", "scene": "Pelajar baru tiba dan mau cek-in", "goals": ["Sebut nama dan reservasi", "Minta kamar yang tenang", "Tanya jam sarapan"]}, {"t": "🩺 Ke dokter", "role": "dokter umum yang ramah", "scene": "Pelajar merasa tidak enak badan", "goals": ["Jelaskan gejala (sakit kepala dan demam)", "Jawab pertanyaan dokter", "Tanya cara minum obat"]}, {"t": "👕 Beli baju", "role": "pramuniaga toko baju", "scene": "Pelajar cari jaket", "goals": ["Tanya jaket ukuran M", "Minta coba di kamar pas", "Tanya harga dan diskon"]}, {"t": "📞 Reservasi restoran via telepon", "role": "pegawai restoran", "scene": "Pelajar menelepon untuk reservasi", "goals": ["Pesan meja untuk 4 orang", "Sebut hari dan jam", "Bilang ada yang alergi kacang"]}, {"t": "🏛️ Tanya arah ke museum", "role": "warga lokal yang ramah", "scene": "Pelajar mencari museum", "goals": ["Tanya arah ke museum", "Tanya jaraknya jalan kaki", "Tanya jam buka"]}, {"t": "📦 Kirim paket di kantor pos", "role": "petugas kantor pos", "scene": "Pelajar mau kirim paket ke Indonesia", "goals": ["Bilang mau kirim paket ke luar negeri", "Tanya biaya dan lama kirim", "Isi alamat dan bayar"]}, {"t": "🚲 Sewa sepeda", "role": "pemilik tempat sewa sepeda", "scene": "Pelajar mau sewa sepeda sehari", "goals": ["Tanya harga sewa sehari", "Tanya apakah ada helm dan kunci", "Sepakati jam kembali"]}], "B1": [{"t": "💼 Wawancara kerja paruh waktu", "role": "HRD sebuah toko buku", "scene": "Wawancara pekerjaan paruh waktu", "goals": ["Ceritakan pengalaman", "Sebut kelebihan diri", "Diskusikan jadwal kerja"]}, {"t": "📦 Komplain barang rusak", "role": "staf toko elektronik", "scene": "Pelajar membawa barang yang rusak", "goals": ["Jelaskan masalahnya", "Minta tukar atau uang kembali", "Sepakati solusinya"]}, {"t": "🏦 Buka rekening bank", "role": "petugas bank", "scene": "Pelajar baru pindah dan butuh rekening", "goals": ["Jelaskan kamu pelajar atau pekerja", "Tanya biaya bulanan dan kartu", "Tanya cara pakai online banking"]}, {"t": "💊 Di apotek", "role": "apoteker yang teliti", "scene": "Pelajar sedang pilek berat", "goals": ["Jelaskan gejala", "Tanya efek samping obat", "Tanya aturan minum"]}, {"t": "🛏️ WG-Casting (cari teman sekamar)", "role": "penghuni WG yang kepo", "scene": "Pelajar melamar kamar di rumah bersama", "goals": ["Perkenalkan diri dan kebiasaan harian", "Tanya aturan rumah dan biaya", "Jelaskan alasan kamu cocok tinggal di sini"]}, {"t": "🏛️ Anmeldung di kantor warga", "role": "petugas Bürgeramt yang kaku", "scene": "Pelajar mendaftarkan alamat tinggal", "goals": ["Jelaskan kamu baru pindah", "Tanya dokumen yang dibutuhkan", "Tanya kapan dan bagaimana dapat surat konfirmasi"]}, {"t": "🗓️ Minta ubah jadwal ke atasan", "role": "atasan yang sibuk", "scene": "Pelajar mau tukar jam kerja", "goals": ["Sampaikan permintaan dengan sopan", "Beri alasan pakai weil", "Sepakati jadwal baru"]}, {"t": "🎓 Kenalan di kelas kuliah", "role": "mahasiswa lain", "scene": "Hari pertama kuliah", "goals": ["Ceritakan jurusan dan alasan memilihnya", "Tanya pengalaman mereka", "Ajak belajar bareng"]}], "B2": [{"t": "🏠 Cari apartemen", "role": "Vermieter yang agak cerewet", "scene": "Melihat apartemen untuk disewa", "goals": ["Tanya Nebenkosten", "Tanya Kaution", "Atur jadwal pindah"]}, {"t": "💬 Debat WFH vs kantor", "role": "rekan kerja yang beda pendapat", "scene": "Debat ringan soal kerja dari rumah", "goals": ["Sampaikan pendapat dengan alasan", "Bantah satu argumennya", "Capai kesimpulan bersama"]}, {"t": "💰 Negosiasi gaji", "role": "manajer yang hati-hati soal anggaran", "scene": "Evaluasi tahunan", "goals": ["Sebutkan pencapaian dengan spesifik", "Ajukan angka kenaikan", "Dapatkan kesepakatan atau langkah lanjut"]}, {"t": "🚀 Pitch ide startup", "role": "investor yang kritis", "scene": "Presentasi singkat ide bisnis", "goals": ["Jelaskan masalah dan solusi", "Jawab keberatan investor", "Sebut kebutuhan dana dan rencana"]}, {"t": "📡 Komplain internet mati", "role": "petugas call center provider internet", "scene": "Internet mati 5 hari", "goals": ["Jelaskan kronologi masalah", "Minta kompensasi atau perbaikan cepat", "Minta konfirmasi tertulis"]}, {"t": "🚇 Diskusi transportasi kota", "role": "sesama warga di forum warga", "scene": "Rapat warga soal kebijakan transportasi", "goals": ["Sampaikan pendapat dan alasan", "Tanggapi argumen yang berbeda", "Usulkan kompromi"]}, {"t": "🎓 Wawancara beasiswa", "role": "panitia beasiswa", "scene": "Wawancara beasiswa kuliah di Jerman", "goals": ["Jelaskan motivasi", "Ceritakan rencana studi dan karier", "Jawab pertanyaan tentang kelemahanmu"]}, {"t": "🤝 Mediasi konflik tetangga", "role": "tetangga yang kesal soal kebisingan", "scene": "Kalian membahas masalah dengan tenang", "goals": ["Dengarkan dan akui keluhannya", "Jelaskan sudut pandangmu dengan sopan", "Capai kesepakatan konkret"]}]};
 const TOPICS={"A1": ["Ngobrol bebas", "Perkenalan diri", "Keluarga", "Angka, umur, dan tanggal", "Warna dan benda sehari-hari", "Makanan dan minuman favorit", "Hobi", "Cuaca", "Jam dan hari dalam seminggu", "Rumah dan kamar", "Belanja dasar", "Salam dan sopan santun"], "A2": ["Ngobrol bebas", "Kegiatan sehari-hari", "Pesan makanan di restoran", "Belanja pakaian", "Tanya arah dan transportasi", "Ke dokter", "Liburan dan hotel", "Rencana akhir pekan", "Pekerjaan dan rutinitas", "Membuat janji lewat telepon", "Menyewa kamar", "Kuliah dan sekolah"], "B1": ["Ngobrol bebas", "Wawancara kerja", "Kerja dan kuliah di Jerman", "Pengalaman dan kenangan", "Kesehatan dan gaya hidup", "Lingkungan dan daur ulang", "Teknologi sehari-hari", "Budaya dan tradisi", "Berita dan media", "Impian dan rencana masa depan", "Hubungan dan pertemanan", "Birokrasi di Jerman"], "B2": ["Ngobrol bebas", "Politik dan masyarakat", "Ekonomi dan karier", "Sistem pendidikan", "AI dan masa depan kerja", "Perubahan iklim", "Film dan budaya populer", "Etika dan dilema moral", "Filosofi hidup", "Kesenjangan sosial", "Globalisasi", "Sejarah Jerman"]};
 function fillTopics(){const s=$('topic');s.textContent='';(TOPICS[$('level').value]||[]).forEach(t=>{const o=document.createElement('option');o.textContent=t;s.append(o)})}
-function fillMissions(){const s=$('mission');s.textContent='';const o=document.createElement('option');o.value='';o.textContent='🎭 Tanpa misi';s.append(o);
-  (MISSIONS[$('level').value]||[]).forEach((m,i)=>{const x=document.createElement('option');x.value=i;x.textContent=m.t;s.append(x)})}
-function renderPanel(){const p=$('mpanel');p.hidden=!mission;p.textContent='';if(!mission)return;
-  p.append(el2('b','Misi: '+mission.t));mission.goals.forEach((g,i)=>p.append(el2('div',(doneSet.has(i)?'✅ ':'⬜ ')+g)));
-  p.append(el2('small','Live: mulai dengan menyapa, misalnya „Guten Tag!“. Hasilnya dicek di recap.'))}
-function el2(t,x){const e=document.createElement(t);e.textContent=x;return e}
-function markDone(a){if(!mission)return;[].concat(a||[]).forEach(i=>Number.isInteger(i)&&doneSet.add(i));renderPanel();if(doneSet.size>=mission.goals.length)$('status').textContent='Misi selesai! 🎉'}
-function pickMission(){const i=$('mission').value;mission=i===''?null:{...MISSIONS[$('level').value][i]};doneSet.clear();hang();history=[];$('chat').textContent='';$('status').textContent='';renderPanel();$('mstart').hidden=!mission}
-$('mission').onchange=pickMission;$('level').onchange=()=>{fillTopics();fillMissions();pickMission();di=0;drawDrill()};fillTopics();fillMissions();drawDrill();
-$('mstart').onclick=async()=>{
-  if(busy||!mission)return;busy=true;sync();hang();$('chat').textContent='';history=[];doneSet.clear();renderPanel();$('face').className='think';$('status').textContent='Lena nyiapin adegan…';
-  const next=[{role:'user',text:'[Mulai adegan: sapa aku dan buka percakapan sesuai perananmu]'}];
-  try{const r=await api('chat',{history:next,level:$('level').value});history=[...next,{role:'ai',text:r.reply}];$('status').textContent='';
-    const p=add('p',r.reply+'\n','chat'),b=document.createElement('button');b.textContent='🔊';b.onclick=()=>say(r.reply);p.append(b);$('face').className=r.emotion||'';say(r.reply)}
-  catch(e){$('status').textContent=e.message;$('face').className=''}
-  busy=false};
+$('level').onchange=()=>{fillTopics();di=0;drawDrill();$('mquit').click();renderMissionList()};fillTopics();drawDrill();
+
 function sync(){
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   if(!ctx){ctx=new C();an=ctx.createAnalyser();an.fftSize=512;ctx.createMediaElementSource(player).connect(an);an.connect(ctx.destination)}
@@ -338,7 +339,6 @@ new MutationObserver(()=>$('chat').lastChild?.scrollIntoView({block:'nearest'}))
 
 function go(t){document.querySelector('.app').dataset.tab=t;document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t))}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
-$('mstart').addEventListener('click',()=>go('chat'));
 
 function stateTxt(){const c=$('face').classList;$('state').textContent=c.contains('talk')?'Lena lagi ngomong…':c.contains('think')?'Lena lagi mikir…':ws?'Lena mendengarkan…':'Siap ngobrol'}
 new MutationObserver(stateTxt).observe($('face'),{attributes:true,attributeFilter:['class']});
@@ -346,4 +346,63 @@ new MutationObserver(()=>{$('live').classList.toggle('on',$('live').textContent.
 const syncChips=()=>{$('chips').hidden=$('chat').children.length>0};
 new MutationObserver(syncChips).observe($('chat'),{childList:true});syncChips();
 document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{$('text').value=b.textContent;$('send').click()});
+
+const mh=[];let cur=null,mdone=new Set(),mbusy=false,mrec=null;
+function renderMissionList(){const g=$('mgrid');g.textContent='';
+  (MISSIONS[$('level').value]||[]).forEach((m,i)=>{const b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('small');b.className='mcard';t.textContent=m.t;s.textContent=m.scene;b.append(t,s);b.onclick=()=>startMission(i);g.append(b)})}
+function goalsView(){const e=$('mgoals');e.textContent='';cur.goals.forEach((g,i)=>{const d=document.createElement('div');d.textContent=(mdone.has(i)?'✅ ':'⬜ ')+g;e.append(d)})}
+function mbubble(text,me){const p=document.createElement('p');p.textContent=text;if(me)p.className='me';
+  else{const b=document.createElement('button');b.textContent='🔊 Dengar';b.onclick=()=>{sync();say(text)};p.append(b)}
+  $('mchat').append(p);$('mchat').scrollTop=$('mchat').scrollHeight}
+async function mturn(text,opts={}){
+  if(mbusy||!cur)return;mbusy=true;$('mstatus').textContent='Lena lagi mikir…';$('face').className='think';
+  const next=[...mh,{role:'user',text}];
+  try{
+    const r=await api('chat',{history:next,level:$('level').value,mission:cur});
+    mh.splice(0,mh.length,...next,{role:'ai',text:r.reply});
+    (r.done||[]).forEach(i=>mdone.add(i));goalsView();$('mstatus').textContent='';
+    mbubble(r.reply,false);
+    const finished=mdone.size>=cur.goals.length;
+    if(r.fix&&(opts.debrief||finished))mbubble('💡 '+r.fix,false);
+    if(finished)$('mstatus').textContent='Misi selesai! 🎉';
+    $('face').className=r.emotion||'';sync();say((r.fix?r.fix+' … ':'')+r.reply);
+  }catch(e){
+    $('mstatus').textContent=e.message;$('face').className='';
+    if(opts.user){$('mchat').lastChild&&$('mchat').lastChild.remove();$('mtext').value=text}
+  }
+  mbusy=false;
+}
+function startMission(i){
+  cur={...MISSIONS[$('level').value][i]};mh.length=0;mdone=new Set();
+  $('mlist').hidden=true;$('mplay').hidden=false;$('mchat').textContent='';
+  $('mtitle').textContent='Misi: '+cur.t;$('mscene').textContent='Lena sebagai '+cur.role+'. '+cur.scene;goalsView();
+  sync();mturn('[Mulai adegan: sapa aku dan buka percakapan sesuai perananmu]');
+}
+function msend(){const t=$('mtext').value.trim();if(!t||mbusy||!cur)return;$('mtext').value='';mbubble(t,true);mturn(t,{user:true})}
+$('msend').onclick=msend;$('mtext').onkeydown=e=>{if(e.key==='Enter')msend()};
+$('mend').onclick=()=>{if(cur&&!mbusy)mturn('[Misi dihentikan: keluar karakter dan beri debrief dalam bahasa Indonesia: tujuan yang tercapai dan 2-3 kesalahan utama beserta kalimat benar]',{debrief:true})};
+$('mquit').onclick=()=>{cur=null;mh.length=0;if(mrec)mrec.stop();player.pause();$('mplay').hidden=true;$('mlist').hidden=false;$('face').className='';$('mstatus').textContent=''};
+$('mmic').onclick=async()=>{
+  if(mrec){mrec.stop();return}
+  if(mbusy||!cur)return;
+  if(!navigator.mediaDevices||!window.MediaRecorder){$('mstatus').textContent='Buka di Chrome atau Safari, bukan dari dalam WhatsApp/Instagram.';return}
+  player.pause();
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[],r=mrec=new MediaRecorder(stream,{audioBitsPerSecond:32000});
+    r.ondataavailable=e=>chunks.push(e.data);
+    r.onstop=()=>{stream.getTracks().forEach(t=>t.stop());$('mmic').textContent='🎤';mrec=null;$('mstatus').textContent='Lagi didengerin…';
+      const blob=new Blob(chunks,{type:r.mimeType}),f=new FileReader();
+      f.onload=async()=>{try{const {text}=await api('stt',{audio:f.result.split(',')[1],mime:blob.type});
+        if(!text){$('mstatus').textContent='Nggak kedengeran, coba lagi.';return}
+        $('mstatus').textContent='';mbubble(text,true);mturn(text,{user:true})}catch(e){$('mstatus').textContent=e.message}};
+      f.readAsDataURL(blob)};
+    r.start();$('mmic').textContent='⏹';$('mstatus').textContent='Ngomong, tekan ⏹ kalau selesai.';
+    setTimeout(()=>{if(r.state==='recording')r.stop()},20000);
+  }catch(e){mrec=null;$('mstatus').textContent='Mic ditolak. Izinkan mikrofon di browser.'}
+};
+renderMissionList();
+function showErr(m){const e=$('err');e.textContent='⚠️ '+m+' (ketuk untuk tutup)';e.hidden=false}
+$('err').onclick=()=>{$('err').hidden=true};
+window.addEventListener('error',e=>{if(!/scrollIntoView/.test(e.message))showErr(e.message)});
+window.addEventListener('unhandledrejection',e=>showErr(String(e.reason&&e.reason.message||e.reason)));
 </script></html>
