@@ -257,7 +257,7 @@ async function api(n,b){
       await new Promise(resolve=>setTimeout(resolve,retryAfter>0?Math.min(retryAfter*1000,15000):1000*2**attempt+Math.random()*300));
     }catch(e){
       last=e;
-      if(e.status&&!([408,429,500,502,503,504].includes(e.status)))throw e;
+      if(/quota exceeded|free.?tier|requests per day|billing details|per day limit/i.test(e.message)||e.status&&!([408,429,500,502,503,504].includes(e.status)))throw e;
       if(attempt===2)break;
       await new Promise(resolve=>setTimeout(resolve,1000*2**attempt+Math.random()*300));
     }finally{clearTimeout(timer)}
