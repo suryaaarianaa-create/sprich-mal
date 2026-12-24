@@ -41,12 +41,12 @@ function extra(o){
 // local counters caused random 429s. Provider quotas still apply; transient failures
 // are retried with backoff below.
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function fetchWithRetry(url,options={},attempts=2){
+async function fetchWithRetry(url,options={},attempts=1){
   let last;
   for(let attempt=0;attempt<attempts;attempt++){
     try{
       const controller=new AbortController();
-      const timer=setTimeout(()=>controller.abort(),25000);
+      const timer=setTimeout(()=>controller.abort(),24000);
       let response;
       try{response=await fetch(url,{...options,signal:controller.signal})}
       finally{clearTimeout(timer)}
@@ -78,7 +78,9 @@ async function geminiFetch(url,init={}){
     catch(error){
       last=error;
       const quota=error.status===429||error.status===403&&/quota|rate.?limit|billing/i.test(error.message||'')||error.noRetry;
-      if(!quota||i===KEYS.length-1)throw error;
+      const transient=[408,500,502,503,504].includes(error.status)||error.name==='AbortError'||/abort|timeout|timed out|fetch failed|network/i.test(error.message||'');
+      // GEMINI_API_KEY_2 stays primary, but a stalled or temporarily unavailable provider must not block the backup key.
+      if(!(quota||transient)||i===KEYS.length-1)throw error;
     }
   }
   throw last||new Error('Semua API key Gemini gagal');
