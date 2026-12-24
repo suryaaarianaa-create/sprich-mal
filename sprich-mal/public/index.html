@@ -176,8 +176,6 @@ nav [aria-current=true] span{filter:drop-shadow(0 0 8px rgba(156,128,255,.8))}
 <div id="chips"><button>Hallo, wie geht's?</button><button>Ich möchte Deutsch üben.</button><button>Kannst du bitte langsamer sprechen?</button></div>
 <div class="composer"><button id="mic" aria-label="Bicara">🎤</button><input id="text" placeholder="Atau ketik di sini…"><button id="send">Kirim</button></div>
 </section>
-<section id="t-latih" class="tab"><h2>Sprechen: latihan ngomong</h2><div id="dmode"></div><div id="dcard"></div><div class="actions"><button id="dsay">🔊 Dengar</button><button id="drec">🎤 Rekam</button><button id="dnext">⏭ Lanjut</button></div><pre id="dres" hidden></pre></section>
-<section id="t-kartu" class="tab"><h2>Flashcard</h2><div id="card"></div><div id="vcount"></div><div class="actions"><button id="vsay">🔊 Dengar</button><button id="vno">🔁 Belum</button><button id="vok">✅ Hafal</button></div></section>
 <section id="t-prufung" class="tab">
 <h2>🏅 Goethe-Zertifikat B1 · Prüfungstraining</h2>
 <p class="hint">Simulasi 4 modul berdasarkan format Modellsatz Erwachsene. Setiap modul dinilai terpisah; target latihan 60/100.</p>
@@ -187,7 +185,6 @@ nav [aria-current=true] span{filter:drop-shadow(0 0 8px rgba(156,128,255,.8))}
 <button class="mcard" data-exam="Lesen">📖 Lesen <small>5 Teile · 65 Minuten · memahami teks & informasi</small></button>
 <button class="mcard" data-exam="Hören">🎧 Hören <small>4 Teile · 40 Minuten · pengumuman, percakapan, radio</small></button>
 <button class="mcard" data-exam="Schreiben">✍️ Schreiben <small>3 Aufgaben · 60 Minuten · menulis pesan dan opini</small></button>
-<button class="mcard" data-exam="Sprechen">🗣️ Sprechen <small>3 Teile · sekitar 15 menit / 2 peserta</small></button>
 </div>
 </div>
 <div id="examwork" class="card" hidden>
@@ -211,7 +208,7 @@ nav [aria-current=true] span{filter:drop-shadow(0 0 8px rgba(156,128,255,.8))}
 </section>
 </div>
 <div id="err" hidden></div>
-<nav><button data-tab="chat" aria-current="true"><span>💬</span>Ngobrol</button><button data-tab="latih"><span>🎯</span>Sprechen</button><button data-tab="prufung"><span>🏅</span>B1 Prüfung</button><button data-tab="kartu"><span>🃏</span>Kartu</button><button data-tab="lain"><span>⚙️</span>Lainnya</button></nav>
+<nav><button data-tab="chat" aria-current="true"><span>💬</span>Ngobrol</button><button data-tab="prufung"><span>🏅</span>B1 Prüfung</button><button data-tab="lain"><span>⚙️</span>Lainnya</button></nav>
 </main>
 <script>
 let stash=null,modeM=false;
@@ -294,62 +291,8 @@ $('end').onclick=async()=>{
   }catch(e){$('status').textContent=e.message}
   busy=false;
 };
-let mood='lembut',ctx,an,slow=false,deck=[],vi=0,flip=false;
+let mood='lembut',ctx,an,slow=false;
 $('slow').onclick=()=>{slow=!slow;$('slow').setAttribute('aria-pressed',slow);$('slow').textContent='🐢 Bicara pelan: '+(slow?'nyala':'mati')};
-function known(){try{return JSON.parse(localStorage.known||'[]')}catch(e){return[]}}
-function loadDeck(){try{const k=known();deck=JSON.parse(localStorage.vocab||'[]').filter(x=>!k.includes(x)).sort(()=>Math.random()-.5)}catch(e){deck=[]}vi=0;flip=false}
-function card(){
-  const c=$('card');c.classList.toggle('flip',flip);$('vcount').textContent=deck.length?(vi+1)+' / '+deck.length+' kartu belum hafal':'';
-  if(!deck.length){c.textContent=known().length?'Semua kartu udah hafal 🎉':'Belum ada kartu. Bikin recap dulu.';return}
-  const [w,m]=deck[vi].split('=').map(x=>x.trim());c.textContent=flip?(m||w):w}
-$('card').onclick=()=>{flip=!flip;card()};
-$('vno').onclick=()=>{if(deck.length){vi=(vi+1)%deck.length;flip=false;card()}};
-$('vok').onclick=()=>{if(!deck.length)return;localStorage.known=JSON.stringify([...known(),deck[vi]]);deck.splice(vi,1);if(vi>=deck.length)vi=0;flip=false;card()};
-$('vsay').onclick=()=>{if(deck.length){sync();say(deck[vi].split('=')[0].trim())}};
-loadDeck();card();
-const DRILLS={
-A1:{mode:'repeat',label:'A1 · Tirukan kalimat pendek (dengar dulu, lalu ulangi)',sec:8,items:['Guten Morgen!','Ich heiße Anna.','Ich komme aus Indonesien.','Wie geht es dir?','Ich möchte einen Kaffee, bitte.','Wo ist der Bahnhof?','Ich wohne in Berlin.','Danke, gut!']},
-A2:{mode:'repeat',label:'A2 · Tirukan kalimat yang lebih panjang',sec:10,items:['Ich habe gestern Pizza mit meinen Freunden gegessen.','Können Sie mir bitte den Weg zum Bahnhof zeigen?','Am Wochenende möchte ich ins Kino gehen.','Ich hätte gern ein Zimmer mit Frühstück.','Der Zug nach München fährt um acht Uhr ab.','Ich muss heute noch einkaufen gehen.']},
-B1:{mode:'monolog',label:'B1 · Monolog 45 detik, dinilai Lena',sec:45,items:['Erzähl von deinem letzten Urlaub. Was hat dir gefallen? | Ceritakan liburan terakhirmu.','Warum lernst du Deutsch? Begründe mit weil. | Kenapa belajar Jerman? Pakai weil.','Beschreibe deinen idealen Arbeitstag. | Gambarkan hari kerja idealmu.','Was machst du, wenn du gestresst bist? | Apa yang kamu lakukan saat stres?']},
-B2:{mode:'monolog',label:'B2 · Monolog 90 detik, argumentasi',sec:90,items:['Sollte man in Zukunft nur noch von zu Hause arbeiten? Argumentiere. | Haruskah orang kerja dari rumah saja?','Welche Vor- und Nachteile hat Social Media für junge Leute? | Plus minus media sosial untuk anak muda.','Ist es besser, in einer Großstadt oder auf dem Land zu leben? | Kota besar atau desa?','Wie wichtig ist es, mehrere Sprachen zu sprechen? | Seberapa penting menguasai banyak bahasa?']}};
-let di=0,drRec=null;
-const drill=()=>DRILLS[$('level').value];
-function drawDrill(){const d=drill(),[de,id]=d.items[di%d.items.length].split(' | ');$('dmode').textContent=d.label;
-  $('dcard').textContent=de;if(id){const sm=document.createElement('small');sm.textContent=id;$('dcard').append(sm)}$('dres').hidden=true}
-function words(x){return x.toLowerCase().replace(/[^a-zäöüß\s]/g,' ').split(/\s+/).filter(Boolean)}
-function lcs(a,b){const t=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
-  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)t[i][j]=a[i-1]===b[j-1]?t[i-1][j-1]+1:Math.max(t[i-1][j],t[i][j-1]);return t[a.length][b.length]}
-$('dsay').onclick=()=>{sync();say(drill().items[di%drill().items.length].split(' | ')[0])};
-$('dnext').onclick=()=>{di++;drawDrill()};
-async function drillResult(said){
-  const d=drill(),item=d.items[di%d.items.length],de=item.split(' | ')[0],out=$('dres');out.hidden=false;
-  if(!said){out.textContent='Nggak kedengeran. Coba rekam lagi, deketin mic.';return}
-  if(d.mode==='repeat'){
-    const t=words(de),s=words(said),pct=Math.round(100*lcs(t,s)/t.length),miss=t.filter(w=>!s.includes(w));
-    out.textContent='Kedengeran: '+said+'\nSkor: '+pct+'%'+(pct>=80?' ✅ Mantap!':' 🔁 Coba lagi')+(miss.length?'\nKata yang meleset: '+miss.join(', '):'')+'\n(Dihitung dari transkrip suara, bukan nilai pengucapan pasti.)';
-    if(pct<80)say(de);
-  }else{
-    out.textContent='Lena lagi menilai…';
-    const j=await api('judge',{prompt:de,text:said,level:$('level').value});
-    out.textContent='Kamu bilang: '+said+'\n\nSkor: '+j.score+'/10\n👍 '+[].concat(j.good||[]).join('\n👍 ')+'\n🔧 '+[].concat(j.fix||[]).join('\n🔧 ');
-    say(String(j.spoken||''));
-  }
-}
-$('drec').onclick=async()=>{
-  if(drRec){drRec.stop();return}
-  if(busy)return;if(callOn){$('dres').hidden=false;$('dres').textContent='Tutup telepon live dulu.';return}
-  if(!navigator.mediaDevices||!window.MediaRecorder){$('dres').hidden=false;$('dres').textContent='Buka di Chrome atau Safari, bukan dari dalam WhatsApp/Instagram.';return}
-  player.pause();
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[],r=drRec=new MediaRecorder(stream,{audioBitsPerSecond:32000});
-    r.ondataavailable=e=>chunks.push(e.data);
-    r.onstop=()=>{stream.getTracks().forEach(t=>t.stop());$('drec').textContent='🎤 Rekam';drRec=null;busy=true;
-      const blob=new Blob(chunks,{type:r.mimeType}),f=new FileReader();
-      f.onload=async()=>{try{const {text}=await api('stt',{audio:f.result.split(',')[1],mime:blob.type});await drillResult(text)}catch(e){$('dres').hidden=false;$('dres').textContent=e.message}busy=false};
-      f.readAsDataURL(blob)};
-    r.start();$('drec').textContent='⏹ Selesai';setTimeout(()=>{if(r.state==='recording')r.stop()},drill().sec*1000+500);
-  }catch(e){drRec=null;$('dres').hidden=false;$('dres').textContent='Mic ditolak. Izinkan mikrofon di browser.'}
-};
 let mission=null;
 const MISSIONS={"A1": [{"t": "☕ Pesan di kafe", "role": "Kellnerin di sebuah kafe di Berlin", "scene": "Pelajar masuk kafe dan mau memesan", "goals": ["Pesan 2 kopi dan 1 kue", "Tanya harganya", "Bayar"]}, {"t": "👋 Kenalan di pesta", "role": "teman baru di sebuah pesta kecil", "scene": "Kalian baru pertama ketemu", "goals": ["Sebut nama dan asal", "Bilang tinggal di mana", "Tanya balik pekerjaan atau kuliahnya"]}, {"t": "🥖 Beli roti", "role": "penjual di Bäckerei", "scene": "Pelajar mau beli roti pagi hari", "goals": ["Pesan 3 Brötchen", "Tanya harga", "Bayar dan ucapkan terima kasih"]}, {"t": "🍎 Beli buah di pasar", "role": "penjual buah di pasar", "scene": "Pelajar belanja buah", "goals": ["Beli apel dan pisang", "Sebut jumlahnya", "Tanya total harga"]}, {"t": "🚻 Tanya arah di stasiun", "role": "petugas informasi di stasiun", "scene": "Pelajar tersesat di stasiun", "goals": ["Tanya letak toilet", "Tanya letak loket tiket", "Ucapkan terima kasih"]}, {"t": "🚌 Tanya bus", "role": "sesama penumpang di halte", "scene": "Pelajar menunggu bus", "goals": ["Tanya bus ke pusat kota", "Tanya jam berangkat", "Tanya harga tiket"]}, {"t": "🏡 Kenalan sama tetangga", "role": "tetangga baru di apartemen", "scene": "Berpapasan di tangga", "goals": ["Sapa dan sebut nama", "Bilang tinggal di lantai berapa", "Tanya nama tetangga dan sudah lama tinggal di sini"]}, {"t": "📸 Minta tolong difotoin", "role": "turis lain di dekat monumen", "scene": "Pelajar mau foto", "goals": ["Minta tolong difotoin", "Ucapkan terima kasih", "Tanya asal turis itu"]}], "A2": [{"t": "🚆 Beli tiket kereta", "role": "petugas loket di Hauptbahnhof", "scene": "Pelajar mau ke München", "goals": ["Beli tiket ke München", "Tanya jam berangkat", "Tanya nomor peron"]}, {"t": "🏨 Cek-in hotel", "role": "Rezeptionist di sebuah hotel", "scene": "Pelajar baru tiba dan mau cek-in", "goals": ["Sebut nama dan reservasi", "Minta kamar yang tenang", "Tanya jam sarapan"]}, {"t": "🩺 Ke dokter", "role": "dokter umum yang ramah", "scene": "Pelajar merasa tidak enak badan", "goals": ["Jelaskan gejala (sakit kepala dan demam)", "Jawab pertanyaan dokter", "Tanya cara minum obat"]}, {"t": "👕 Beli baju", "role": "pramuniaga toko baju", "scene": "Pelajar cari jaket", "goals": ["Tanya jaket ukuran M", "Minta coba di kamar pas", "Tanya harga dan diskon"]}, {"t": "📞 Reservasi restoran via telepon", "role": "pegawai restoran", "scene": "Pelajar menelepon untuk reservasi", "goals": ["Pesan meja untuk 4 orang", "Sebut hari dan jam", "Bilang ada yang alergi kacang"]}, {"t": "🏛️ Tanya arah ke museum", "role": "warga lokal yang ramah", "scene": "Pelajar mencari museum", "goals": ["Tanya arah ke museum", "Tanya jaraknya jalan kaki", "Tanya jam buka"]}, {"t": "📦 Kirim paket di kantor pos", "role": "petugas kantor pos", "scene": "Pelajar mau kirim paket ke Indonesia", "goals": ["Bilang mau kirim paket ke luar negeri", "Tanya biaya dan lama kirim", "Isi alamat dan bayar"]}, {"t": "🚲 Sewa sepeda", "role": "pemilik tempat sewa sepeda", "scene": "Pelajar mau sewa sepeda sehari", "goals": ["Tanya harga sewa sehari", "Tanya apakah ada helm dan kunci", "Sepakati jam kembali"]}], "B1": [{"t": "💼 Wawancara kerja paruh waktu", "role": "HRD sebuah toko buku", "scene": "Wawancara pekerjaan paruh waktu", "goals": ["Ceritakan pengalaman", "Sebut kelebihan diri", "Diskusikan jadwal kerja"]}, {"t": "📦 Komplain barang rusak", "role": "staf toko elektronik", "scene": "Pelajar membawa barang yang rusak", "goals": ["Jelaskan masalahnya", "Minta tukar atau uang kembali", "Sepakati solusinya"]}, {"t": "🏦 Buka rekening bank", "role": "petugas bank", "scene": "Pelajar baru pindah dan butuh rekening", "goals": ["Jelaskan kamu pelajar atau pekerja", "Tanya biaya bulanan dan kartu", "Tanya cara pakai online banking"]}, {"t": "💊 Di apotek", "role": "apoteker yang teliti", "scene": "Pelajar sedang pilek berat", "goals": ["Jelaskan gejala", "Tanya efek samping obat", "Tanya aturan minum"]}, {"t": "🛏️ WG-Casting (cari teman sekamar)", "role": "penghuni WG yang kepo", "scene": "Pelajar melamar kamar di rumah bersama", "goals": ["Perkenalkan diri dan kebiasaan harian", "Tanya aturan rumah dan biaya", "Jelaskan alasan kamu cocok tinggal di sini"]}, {"t": "🏛️ Anmeldung di kantor warga", "role": "petugas Bürgeramt yang kaku", "scene": "Pelajar mendaftarkan alamat tinggal", "goals": ["Jelaskan kamu baru pindah", "Tanya dokumen yang dibutuhkan", "Tanya kapan dan bagaimana dapat surat konfirmasi"]}, {"t": "🗓️ Minta ubah jadwal ke atasan", "role": "atasan yang sibuk", "scene": "Pelajar mau tukar jam kerja", "goals": ["Sampaikan permintaan dengan sopan", "Beri alasan pakai weil", "Sepakati jadwal baru"]}, {"t": "🎓 Kenalan di kelas kuliah", "role": "mahasiswa lain", "scene": "Hari pertama kuliah", "goals": ["Ceritakan jurusan dan alasan memilihnya", "Tanya pengalaman mereka", "Ajak belajar bareng"]}], "B2": [{"t": "🏠 Cari apartemen", "role": "Vermieter yang agak cerewet", "scene": "Melihat apartemen untuk disewa", "goals": ["Tanya Nebenkosten", "Tanya Kaution", "Atur jadwal pindah"]}, {"t": "💬 Debat WFH vs kantor", "role": "rekan kerja yang beda pendapat", "scene": "Debat ringan soal kerja dari rumah", "goals": ["Sampaikan pendapat dengan alasan", "Bantah satu argumennya", "Capai kesimpulan bersama"]}, {"t": "💰 Negosiasi gaji", "role": "manajer yang hati-hati soal anggaran", "scene": "Evaluasi tahunan", "goals": ["Sebutkan pencapaian dengan spesifik", "Ajukan angka kenaikan", "Dapatkan kesepakatan atau langkah lanjut"]}, {"t": "🚀 Pitch ide startup", "role": "investor yang kritis", "scene": "Presentasi singkat ide bisnis", "goals": ["Jelaskan masalah dan solusi", "Jawab keberatan investor", "Sebut kebutuhan dana dan rencana"]}, {"t": "📡 Komplain internet mati", "role": "petugas call center provider internet", "scene": "Internet mati 5 hari", "goals": ["Jelaskan kronologi masalah", "Minta kompensasi atau perbaikan cepat", "Minta konfirmasi tertulis"]}, {"t": "🚇 Diskusi transportasi kota", "role": "sesama warga di forum warga", "scene": "Rapat warga soal kebijakan transportasi", "goals": ["Sampaikan pendapat dan alasan", "Tanggapi argumen yang berbeda", "Usulkan kompromi"]}, {"t": "🎓 Wawancara beasiswa", "role": "panitia beasiswa", "scene": "Wawancara beasiswa kuliah di Jerman", "goals": ["Jelaskan motivasi", "Ceritakan rencana studi dan karier", "Jawab pertanyaan tentang kelemahanmu"]}, {"t": "🤝 Mediasi konflik tetangga", "role": "tetangga yang kesal soal kebisingan", "scene": "Kalian membahas masalah dengan tenang", "goals": ["Dengarkan dan akui keluhannya", "Jelaskan sudut pandangmu dengan sopan", "Capai kesepakatan konkret"]}]};
 const LVINFO={A1:'A1 · Kalimat sangat pendek, selalu ada artinya, 80% Indonesia.',A2:'A2 · Kalimat sederhana, boleh Perfekt dan modalverben, 60% Indonesia.',B1:'B1 · Kalimat dengan weil/dass/obwohl, tanpa terjemahan, 40% Indonesia.',B2:'B2 · Jerman natural dan kompleks, tantangan argumen, 15% Indonesia.'};
@@ -579,11 +522,7 @@ const EXAM={
   {q:'Aufgabe 2 · Persönliche Meinung.\nThema: Sollten Jugendliche einen Nebenjob haben? Schreibe deine Meinung mit Gründen, Beispielen sowie Vor- und Nachteilen. (ca. 80 Wörter)',writing:true,prompt:'Bewerte diesen B1-Meinungstext nach Inhalt, Kohärenz, Wortschatz und Grammatik. Gib Punkte 0–100, Korrekturen und Erklärung auf Indonesisch.'},
   {q:'Aufgabe 3 · Interaktion.\nDu hast ein Buch ausgeliehen und es beschädigt zurückgegeben. Schreib an die Bibliothek: Entschuldige dich und frage, wie du das Problem lösen kannst. (ca. 40 Wörter)',writing:true,prompt:'Bewerte diese kurze formelle B1-Nachricht nach Aufgabenerfüllung, Höflichkeit, Wortschatz und Grammatik. Gib Punkte 0–100 und Korrekturen auf Indonesisch.'}
  ]},
- Sprechen:{minutes:15,tasks:[
-  {q:'Teil 1 · Gemeinsam etwas planen (simulasi dengan AI).\nEin Teilnehmer aus eurem Deutschkurs liegt im Krankenhaus. Plant gemeinsam den Besuch und die Hilfe danach.\n• Wann besuchen?\n• Wie hinkommen?\n• Was mitnehmen?\n• Wie kann man helfen?\nSprich mit Vorschlägen, Zustimmung und Gegenfragen. Rekam jawabanmu sekitar 1 menit.',speaking:true,sec:60,prompt:'Nilai respons Teil 1 Goethe B1: kemampuan membuat usulan, menyetujui/menolak dengan sopan, bertanya balik, interaksi, kosakata dan struktur. Skor 0–100, koreksi dan saran dalam bahasa Indonesia.'},
-  {q:'Teil 2 · Ein Thema präsentieren (circa 3 Minuten).\nThema: Soll man im Ausland studieren?\nIkuti 5 Folien/poin berikut:\n1. Thema vorstellen und Struktur erklären\n2. Eigene Erfahrungen / Erlebnis\n3. Situation im Heimatland + Beispiele\n4. Vor- und Nachteile + eigene Meinung\n5. Schluss und Dank\nGunakan catatan, lalu bicara bebas sekitar 3 menit.',speaking:true,sec:180,prompt:'Nilai presentasi Goethe B1 Teil 2. Periksa apakah semua 5 poin dibahas, pembukaan/penutup, alur, kosakata dan struktur kalimat. Skor 0–100, koreksi dan umpan balik bahasa Indonesia.'},
-  {q:'Teil 3 · Über ein Thema sprechen.\nSetelah presentasi: beri feedback singkat, sebutkan hal yang menarik, ajukan satu pertanyaan, lalu jawab pertanyaan tentang presentasimu.\nRekam jawaban sekitar 1 menit.',speaking:true,sec:60,prompt:'Nilai Goethe B1 Sprechen Teil 3: feedback yang relevan, kemampuan bertanya, menjawab spontan dan interaksi. Skor 0–100, koreksi dan umpan balik Indonesia.'}
- ]}
+
 };
 let exMod='',exIndex=0,exAnswers=[],exChoice=-1,exRec=null,exStart=0,exTick=null,exDialogue=[];
 function examHome(){ $('examhome').hidden=false;$('examwork').hidden=true; }
