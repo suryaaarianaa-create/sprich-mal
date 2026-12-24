@@ -527,7 +527,7 @@ window.addEventListener('error',e=>{if(!/scrollIntoView/.test(e.message))showErr
 window.addEventListener('unhandledrejection',e=>showErr(String(e.reason&&e.reason.message||e.reason)));
 
 $('hcheck').onclick=async()=>{const o=$('hres');o.hidden=false;o.textContent='Mengecek…';
-  try{const r=await api('health',{});o.textContent=[r.kunci,r.chat,r.suara,r.live].join('\n\n')}catch(e){o.textContent='❌ Server nggak bisa dihubungi: '+e.message+'\n(Cek apakah Vercel sudah Ready.)'}};
+  try{const r=await api('health',{});o.textContent=[r.kunci,r.chat,r.suara,r.live,r.catatan].filter(Boolean).join('\n\n')}catch(e){o.textContent='❌ Server nggak bisa dihubungi: '+e.message+'\n(Cek apakah Vercel sudah Ready.)'}};
 
 </script>
 <script src="/b1-exam-data.js"></script>
