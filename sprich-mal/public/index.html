@@ -251,13 +251,14 @@ async function api(n,b){
       const j=await r.json().catch(()=>({}));
       if(r.ok)return j;
       const e=new Error(j.error||('Server error '+r.status));e.status=r.status;
-      if(![408,429,500,502,503,504].includes(r.status)||attempt===1)throw e;
+      if(r.status===429&&/quota exceeded|free.?tier|requests per day|billing details|per day limit/i.test(e.message)){e.noRetry=true;e.message='Kuota AI Gemini untuk hari ini sudah habis. Coba lagi setelah kuota direset atau gunakan API key dengan kuota aktif.';}
+      if(e.noRetry||![408,429,500,502,503,504].includes(r.status)||attempt===1)throw e;
       last=e;
       const retryAfter=Number(r.headers.get('retry-after'));
       await new Promise(resolve=>setTimeout(resolve,retryAfter>0?Math.min(retryAfter*1000,15000):1000*2**attempt+Math.random()*300));
     }catch(e){
       last=e;
-      if(/quota exceeded|free.?tier|requests per day|billing details|per day limit/i.test(e.message)||e.status&&!([408,429,500,502,503,504].includes(e.status)))throw e;
+      if(e.noRetry||/quota exceeded|free.?tier|requests per day|billing details|per day limit/i.test(e.message)||e.status&&!([408,429,500,502,503,504].includes(e.status)))throw e;
       if(attempt===2)break;
       await new Promise(resolve=>setTimeout(resolve,1000*2**attempt+Math.random()*300));
     }finally{clearTimeout(timer)}
