@@ -54,13 +54,15 @@ async function fetchWithRetry(url,options={},attempts=2){
       const body=await response.json().catch(()=>({}));
       const message=body.error?.message||response.statusText||String(response.status);
       const error=new Error(message);error.status=response.status;
-      if(![408,429,500,502,503,504].includes(response.status)||attempt===attempts-1)throw error;
+      // Daily/provider quota cannot recover after a short retry; retrying only burns more quota.
+      if(response.status===429&&/quota exceeded|free.?tier|requests per day|billing details|per day limit/i.test(message))error.noRetry=true;
+      if(error.noRetry||![408,429,500,502,503,504].includes(response.status)||attempt===attempts-1)throw error;
       last=error;
       const retryAfter=Number(response.headers.get('retry-after'));
       await sleep(retryAfter>0?Math.min(retryAfter*1000,15000):Math.min(1000*2**attempt,8000)+Math.floor(Math.random()*300));
     }catch(error){
       last=error;
-      if(error.status&&!([408,429,500,502,503,504].includes(error.status)))throw error;
+      if(error.noRetry||error.status&&!([408,429,500,502,503,504].includes(error.status)))throw error;
       if(attempt===attempts-1)throw error;
       await sleep(Math.min(1000*2**attempt,8000)+Math.floor(Math.random()*300));
     }
