@@ -159,6 +159,20 @@ nav [aria-current=true] span{filter:drop-shadow(0 0 8px rgba(156,128,255,.8))}
 }
 @media(prefers-reduced-motion:reduce){body::before,.primary,#live,#pgo{animation:none!important}button,.card{transition:none!important}}
 
+
+/* Floating Dynamic Island navigation dock */
+nav{position:relative;display:flex;justify-content:center;align-items:center;flex:none;margin:0 -26px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(7,9,23,.38));border:0;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:5}
+.nav-island{position:relative;isolation:isolate;width:min(100%,470px);min-height:66px;padding:6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border:1px solid rgba(196,190,255,.22);border-radius:25px;background:rgba(18,21,43,.82);box-shadow:0 16px 48px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.1),0 0 32px rgba(120,95,255,.12);backdrop-filter:blur(28px) saturate(155%);-webkit-backdrop-filter:blur(28px) saturate(155%);touch-action:pan-y}
+.nav-indicator{position:absolute;z-index:-1;left:6px;top:6px;bottom:6px;width:calc((100% - 20px)/3);border-radius:19px;background:linear-gradient(125deg,rgba(132,103,255,.38),rgba(48,207,190,.2));border:1px solid rgba(166,151,255,.35);box-shadow:0 5px 20px rgba(112,88,255,.2),inset 0 1px rgba(255,255,255,.12);transition:transform .42s cubic-bezier(.2,.85,.2,1)}
+.nav-island button{min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 7px;border:0;border-radius:18px;background:transparent;color:#a8aecb;box-shadow:none;font-size:.75rem;font-weight:750;white-space:nowrap;transition:color .25s,transform .25s}
+.nav-island button span{font-size:1.18rem;line-height:1;transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .25s}
+.nav-island button b{font-size:.73rem;overflow:hidden;text-overflow:ellipsis}
+.nav-island button[aria-current=true]{color:#fff;background:transparent;box-shadow:none}
+.nav-island button[aria-current=true] span{transform:scale(1.14) translateY(-1px);filter:drop-shadow(0 0 9px rgba(175,154,255,.9))}
+.nav-island button:active{transform:scale(.94)}
+@media(max-width:600px){nav{margin:0 -12px;padding:10px 18px calc(12px + env(safe-area-inset-bottom))}.nav-island{min-height:62px;width:min(100%,440px);border-radius:23px}.nav-island button{gap:6px}.nav-island button b{font-size:.69rem}}
+@media(max-width:360px){.nav-island button{flex-direction:column;gap:3px}.nav-island button b{font-size:.61rem}}
+@media(prefers-reduced-motion:reduce){.nav-indicator,.nav-island button,.nav-island button span{transition:none!important}}
 </style>
 <main class="app" data-tab="chat">
 <header><div class="brand"><img src="/icon-192.png" alt="" width="40" height="40"><div><h1 id="hname">Lena</h1><small id="streak">Mentor Jerman AI</small></div></div><select id="level" aria-label="Level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select></header>
@@ -208,7 +222,7 @@ nav [aria-current=true] span{filter:drop-shadow(0 0 8px rgba(156,128,255,.8))}
 </section>
 </div>
 <div id="err" hidden></div>
-<nav><button data-tab="chat" aria-current="true"><span>💬</span>Ngobrol</button><button data-tab="prufung"><span>🏅</span>B1 Prüfung</button><button data-tab="lain"><span>⚙️</span>Lainnya</button></nav>
+<nav aria-label="Navigasi utama"><div class="nav-island"><i class="nav-indicator" aria-hidden="true"></i><button data-tab="chat" aria-current="true"><span>💬</span><b>Ngobrol</b></button><button data-tab="prufung"><span>🏅</span><b>B1 Prüfung</b></button><button data-tab="lain"><span>⚙️</span><b>Lainnya</b></button></div></nav>
 </main>
 <script>
 let stash=null,modeM=false;
@@ -440,8 +454,9 @@ $('pgo').onclick=()=>{
 show();streak();
 new MutationObserver(()=>$('chat').lastChild?.scrollIntoView({block:'nearest'})).observe($('chat'),{childList:true});
 
-function go(t){document.querySelector('.app').dataset.tab=t;document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t))}
+function go(t){document.querySelector('.app').dataset.tab=t;document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));const buttons=[...document.querySelectorAll('nav button')];buttons.forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'true':'false'));const index=Math.max(0,buttons.findIndex(b=>b.dataset.tab===t));const indicator=document.querySelector('.nav-indicator');if(indicator)indicator.style.transform='translateX('+index*100+'%)'}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+(()=>{const dock=document.querySelector('.nav-island');let startX=0,startY=0;if(!dock)return;dock.addEventListener('touchstart',e=>{startX=e.changedTouches[0].clientX;startY=e.changedTouches[0].clientY},{passive:true});dock.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;if(Math.abs(dx)<42||Math.abs(dx)<Math.abs(dy))return;const tabs=[...document.querySelectorAll('nav button')],active=tabs.findIndex(b=>b.getAttribute('aria-current')==='true'),next=Math.max(0,Math.min(tabs.length-1,active+(dx<0?1:-1)));if(next!==active)go(tabs[next].dataset.tab)},{passive:true})})();
 
 function stateTxt(){const c=$('face').classList;$('state').textContent=c.contains('talk')?'Lena lagi ngomong…':c.contains('think')?'Lena lagi mikir…':ws?'Lena mendengarkan…':'Siap ngobrol'}
 new MutationObserver(stateTxt).observe($('face'),{attributes:true,attributeFilter:['class']});
