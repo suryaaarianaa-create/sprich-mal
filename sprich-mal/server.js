@@ -98,6 +98,14 @@ const routes={
     return json(`Kamu mentor Jerman berbahasa Indonesia santai. Nilai ucapan pelajar. Level: ${levelOf(level)} Kriteria sesuai level: A1/A2 kejelasan dan kosakata dasar; B1 kelancaran, weil/dass, urutan kata; B2 variasi kosakata, idiom, kekuatan argumen. Teks berasal dari transkripsi suara, abaikan huruf besar dan tanda baca. JSON: {"score":1-10,"good":["..."],"fix":["salah -> benar"],"spoken":"umpan balik 2-3 kalimat untuk diucapkan keras dalam bahasa Indonesia santai: satu hal bagus, lalu 1-2 perbaikan beserta kalimat Jerman yang benar"}`,
       [{role:'user',parts:[{text:'Tugas: '+String(prompt).slice(0,200)+'\nUcapan pelajar: '+String(text).slice(0,3000)}]}]);
   },
+  async health(){
+    const r={},clean=e=>String(e.message||e).replace(/AQ\.[\w-]+|AIza[\w-]+/g,'***').slice(0,200);
+    r.kunci=KEY?'✅ GEMINI_API_KEY terisi':'❌ GEMINI_API_KEY belum diisi di Vercel';
+    try{await json('Balas JSON {"ok":true}',[{role:'user',parts:[{text:'ping'}]}]);r.chat='✅ Chat OK ('+CHAT+')'}catch(e){r.chat='❌ Chat ('+CHAT+'): '+clean(e)}
+    try{await routes.tts({text:'Hallo',level:'A1'});r.suara='✅ Suara OK ('+TTS+')'}catch(e){r.suara='❌ Suara ('+TTS+'): '+clean(e)}
+    try{await routes.token({level:'A1'});r.live='✅ Telepon live OK'}catch(e){r.live='❌ Telepon live: '+clean(e)}
+    return r;
+  },
   async tts({text,mood,slow,voice,level}){
     const p=await gemini(TTS,{contents:[{role:'user',parts:[{text:speakable(text,mood),speech_metadata:{style:moodOf(mood).style+", "+(PACE[level]||PACE.B1)+(slow?", speaking slowly and clearly with clear pauses":"")}}]}],
       generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:pickVoice(voice,moodOf(mood))}}}});

@@ -107,6 +107,7 @@ nav [aria-current=true] span{animation:hop .35s}@keyframes hop{40%{transform:tra
 <section id="t-lain" class="tab"><h2>Lainnya</h2>
 <div class="card"><b>⏱️ Pomodoro</b><p class="hint">Lena yang ngitung dan ngingetin pakai suara.</p><div class="row"><select id="pf" aria-label="Fokus"><option value="15">Fokus 15 menit</option><option value="25" selected>Fokus 25 menit</option><option value="45">Fokus 45 menit</option></select><select id="pb" aria-label="Istirahat"><option value="5" selected>Istirahat 5 menit</option><option value="10">Istirahat 10 menit</option></select></div><button id="pgo" style="width:100%;margin-top:10px">▶ Mulai Pomodoro</button><div id="pstate" style="margin-top:8px"></div></div>
 <div class="card"><b>🎙️ Suara</b><div class="row" style="margin-top:10px"><select id="voice" aria-label="Suara Lena"><option value="">Otomatis (ikut mode)</option><option>Kore</option><option>Aoede</option><option>Leda</option><option>Zephyr</option><option>Puck</option><option>Charon</option><option>Sulafat</option><option>Gacrux</option></select><button id="slow" aria-pressed="false">🐢 Bicara pelan: mati</button></div></div>
+<div class="card"><b>🩺 Cek koneksi AI</b><p class="hint">Kalau ada yang error, tekan ini lalu screenshot hasilnya.</p><button id="hcheck" style="width:100%">Cek sekarang</button><pre id="hres" hidden style="margin-top:10px"></pre></div>
 <div class="card"><b>📒 Recap latihan</b><button id="end" style="width:100%;margin:10px 0">✨ Selesai dan bikin recap</button><div id="recaps"></div></div>
 </section>
 </div>
@@ -434,4 +435,7 @@ function showErr(m){const e=$('err');e.textContent='⚠️ '+m+' (ketuk untuk tu
 $('err').onclick=()=>{$('err').hidden=true};
 window.addEventListener('error',e=>{if(!/scrollIntoView/.test(e.message))showErr(e.message)});
 window.addEventListener('unhandledrejection',e=>showErr(String(e.reason&&e.reason.message||e.reason)));
+
+$('hcheck').onclick=async()=>{const o=$('hres');o.hidden=false;o.textContent='Mengecek…';
+  try{const r=await api('health',{});o.textContent=[r.kunci,r.chat,r.suara,r.live].join('\n\n')}catch(e){o.textContent='❌ Server nggak bisa dihubungi: '+e.message+'\n(Cek apakah Vercel sudah Ready.)'}};
 </script></html>
