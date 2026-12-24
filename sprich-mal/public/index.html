@@ -216,7 +216,7 @@ async function drillResult(said){
 }
 $('drec').onclick=async()=>{
   if(drRec){drRec.stop();return}
-  if(busy)return;if(ws){$('dres').hidden=false;$('dres').textContent='Tutup telepon live dulu.';return}
+  if(busy)return;if(callOn){$('dres').hidden=false;$('dres').textContent='Tutup telepon live dulu.';return}
   if(!navigator.mediaDevices||!window.MediaRecorder){$('dres').hidden=false;$('dres').textContent='Buka di Chrome atau Safari, bukan dari dalam WhatsApp/Instagram.';return}
   player.pause();
   try{
@@ -235,7 +235,7 @@ const LVINFO={A1:'A1 · Kalimat sangat pendek, selalu ada artinya, 80% Indonesia
 function lv(){$('lvinfo').textContent=LVINFO[$('level').value]}
 const TOPICS={"A1": ["Ngobrol bebas", "Perkenalan diri", "Keluarga", "Angka, umur, dan tanggal", "Warna dan benda sehari-hari", "Makanan dan minuman favorit", "Hobi", "Cuaca", "Jam dan hari dalam seminggu", "Rumah dan kamar", "Belanja dasar", "Salam dan sopan santun"], "A2": ["Ngobrol bebas", "Kegiatan sehari-hari", "Pesan makanan di restoran", "Belanja pakaian", "Tanya arah dan transportasi", "Ke dokter", "Liburan dan hotel", "Rencana akhir pekan", "Pekerjaan dan rutinitas", "Membuat janji lewat telepon", "Menyewa kamar", "Kuliah dan sekolah"], "B1": ["Ngobrol bebas", "Wawancara kerja", "Kerja dan kuliah di Jerman", "Pengalaman dan kenangan", "Kesehatan dan gaya hidup", "Lingkungan dan daur ulang", "Teknologi sehari-hari", "Budaya dan tradisi", "Berita dan media", "Impian dan rencana masa depan", "Hubungan dan pertemanan", "Birokrasi di Jerman"], "B2": ["Ngobrol bebas", "Politik dan masyarakat", "Ekonomi dan karier", "Sistem pendidikan", "AI dan masa depan kerja", "Perubahan iklim", "Film dan budaya populer", "Etika dan dilema moral", "Filosofi hidup", "Kesenjangan sosial", "Globalisasi", "Sejarah Jerman"]};
 function fillTopics(){const s=$('topic');s.textContent='';(TOPICS[$('level').value]||[]).forEach(t=>{const o=document.createElement('option');o.textContent=t;s.append(o)})}
-$('level').onchange=()=>{stash=null;hang();history=[];$('chat').textContent='';lv();fillTopics();di=0;drawDrill();setMode('free');renderMissionList()};fillTopics();drawDrill();lv();
+$('level').onchange=()=>{if(liveBusy()){$('level').value=lastLevel;return}lastLevel=$('level').value;stash=null;hang();history=[];$('chat').textContent='';lv();fillTopics();di=0;drawDrill();setMode('free');renderMissionList()};fillTopics();drawDrill();lv();
 
 function sync(){
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
@@ -251,27 +251,32 @@ const data=new Uint8Array(512);
 })();
 document.body.dataset.mood=mood;
 document.querySelectorAll('.moods button').forEach(b=>b.onclick=()=>{
-  if(busy)return;sync();player.pause();mood=b.dataset.m;document.body.dataset.mood=mood;history=[];$('chat').textContent='';$('face').className='';
+  if(busy||liveBusy())return;sync();player.pause();mood=b.dataset.m;document.body.dataset.mood=mood;history=[];$('chat').textContent='';$('face').className='';
   document.querySelectorAll('.moods button').forEach(x=>x.setAttribute('aria-pressed',x===b));
 });
 document.addEventListener('click',sync,{once:true});
-let ws=null,stream,mic,proc,nextT=0,playing=[],me='',ai='';
+let ws=null,callOn=false,stream,mic,proc,actx,llock,nextT=0,playing=[],me='',ai='',reconnecting=false,lastLevel=$('level').value;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function liveBusy(){if(callOn){$('status').textContent='Telepon lagi jalan. Tekan ⏹ Tutup telepon dulu kalau mau ganti ini.';return true}return false}
 function hush(){playing.forEach(x=>{try{x.stop()}catch(e){}});playing=[];nextT=0}
 function flush(){
   if(me){history.push({role:'user',text:me});add('p',me,'chat','me')}
   if(ai){history.push({role:'ai',text:ai});add('p',ai,'chat')}
   me=ai='';
 }
+async function lockScreen(on){try{if(on&&'wakeLock' in navigator)llock=await navigator.wakeLock.request('screen');else if(llock){await llock.release();llock=null}}catch(e){}}
 function hang(msg){
-  if(!ws)return;const w=ws;ws=null;w.close();flush();hush();
-  proc&&proc.disconnect();mic&&mic.context.close();stream&&stream.getTracks().forEach(t=>t.stop());proc=mic=stream=null;
+  if(!callOn)return;callOn=false;const w=ws;ws=null;try{w&&w.close()}catch(e){}
+  flush();hush();proc&&proc.disconnect();actx&&actx.close();stream&&stream.getTracks().forEach(t=>t.stop());proc=mic=actx=stream=null;lockScreen(false);
   $('live').textContent='📞 Mulai ngobrol live';$('status').textContent=msg||'Telepon selesai. Bisa bikin recap.';
 }
-function listen(w){
-  const C=window.AudioContext||window.webkitAudioContext,c=new C();
+async function startMic(){
+  if(!stream||stream.getTracks().every(t=>t.readyState==='ended'))stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  proc&&proc.disconnect();actx&&actx.close();
+  const C=window.AudioContext||window.webkitAudioContext,c=actx=new C();
   mic=c.createMediaStreamSource(stream);proc=c.createScriptProcessor(4096,1,1);
   proc.onaudioprocess=e=>{
-    if(w.readyState!==1)return;
+    const w=ws;if(!w||w.readyState!==1||!w.ready)return;
     const f=e.inputBuffer.getChannelData(0),step=c.sampleRate/16000,out=new Int16Array(Math.floor(f.length/step));
     for(let i=0;i<out.length;i++)out[i]=Math.max(-1,Math.min(1,f[Math.floor(i*step)]))*32767;
     w.send(JSON.stringify({realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:btoa(String.fromCharCode(...new Uint8Array(out.buffer)))}}}));
@@ -284,30 +289,60 @@ function play(b64){
   const src=ctx.createBufferSource();src.buffer=buf;src.connect(an);
   nextT=Math.max(nextT,ctx.currentTime);src.start(nextT);nextT+=buf.duration;playing.push(src);
 }
-$('live').onclick=async()=>{if(!ws&&needMission())return;
-  if(ws){hang();if(history.length>=2)setTimeout(()=>$('end').click(),400);return}
-  if(busy)return;busy=true;sync();player.pause();$('status').textContent='Nyambungin…';
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-    const {token,model}=await api('token',{level:$('level').value});
-    const w=ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(token));
-    $('live').textContent='⏹ Tutup telepon';
+async function openSocket(recent){
+  const {token,model}=await api('token',{level:$('level').value,recent});
+  return new Promise((res,rej)=>{
+    const w=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(token));
     w.onopen=()=>w.send(JSON.stringify({setup:{model}}));
     w.onmessage=async e=>{
       const m=JSON.parse(typeof e.data==='string'?e.data:await e.data.text());
-      if(ws!==w)return;
-      if(m.setupComplete){listen(w);$('status').textContent='Tersambung. Ngomong aja!'}
+      if(m.setupComplete){w.ready=true;res(w);return}
+      if(m.goAway&&w===ws){reconnect(true);return}
+      if(w!==ws)return;
       const c=m.serverContent;if(!c)return;
       if(c.interrupted)hush();
       me+=c.inputTranscription?.text||'';ai+=c.outputTranscription?.text||'';
       (c.modelTurn?.parts||[]).forEach(p=>p.inlineData&&play(p.inlineData.data));
       if(c.turnComplete)flush();
     };
-    w.onclose=e=>{if(ws===w)hang('Sambungan putus: '+(e.reason||e.code))};
-  }catch(e){stream&&stream.getTracks().forEach(t=>t.stop());$('status').textContent='Gagal nyambung: '+e.message}
+    w.onclose=e=>{if(!w.ready){rej(new Error(e.reason||'kode '+e.code));return}if(w===ws&&callOn)reconnect(false)};
+  });
+}
+async function reconnect(soft){
+  if(reconnecting||!callOn)return;reconnecting=true;
+  if(!soft){flush();hush()}
+  for(let n=0;callOn;n++){
+    $('status').textContent=soft?'Nyegarin sambungan…':'Sambungan goyang, nyambung ulang…'+(n?' ('+(n+1)+')':'');
+    try{
+      if(!navigator.onLine)throw new Error('offline');
+      const nw=await openSocket(history.slice(-8));
+      if(!callOn){nw.close();break}
+      const old=ws;ws=nw;if(old&&old!==nw)try{old.close()}catch(e){}
+      await startMic().catch(()=>{});
+      $('status').textContent='Tersambung lagi. Lanjut ngomong!';break;
+    }catch(e){await wait(n<3?1500*(n+1):6000)}
+  }
+  reconnecting=false;
+}
+$('live').onclick=async()=>{
+  if(callOn){hang();if(history.length>=2)setTimeout(()=>$('end').click(),400);return}
+  if(needMission()||busy)return;busy=true;sync();player.pause();$('status').textContent='Nyambungin…';
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    callOn=true;$('live').textContent='⏹ Tutup telepon';
+    ws=await openSocket([]);await startMic();lockScreen(true);
+    $('status').textContent='Tersambung. Ngomong aja! Telepon baru putus kalau kamu tekan ⏹.';
+  }catch(e){
+    callOn=false;ws=null;stream&&stream.getTracks().forEach(t=>t.stop());stream=null;$('live').textContent='📞 Mulai ngobrol live';$('status').textContent='Gagal nyambung: '+e.message;
+  }
   busy=false;
 };
-document.querySelectorAll('.moods button').forEach(b=>b.addEventListener('click',()=>hang()));
+document.addEventListener('visibilitychange',()=>{
+  if(!callOn||document.visibilityState!=='visible')return;
+  lockScreen(true);actx&&actx.resume();ctx&&ctx.resume();
+  if(!ws||ws.readyState!==1)reconnect(false);else if(stream&&stream.getTracks().every(t=>t.readyState==='ended'))startMic().catch(()=>{});
+});
+window.addEventListener('online',()=>{if(callOn&&(!ws||ws.readyState!==1))reconnect(false)});
 $('voice').value=localStorage.voice||'';
 $('voice').onchange=()=>{localStorage.voice=$('voice').value;sync();say('Hallo! Ich bin Lena. Schön, dich zu hören.')};
 const PHR={
@@ -329,7 +364,6 @@ function tick(){
   if(pom.phase==='focus'&&!pom.warned&&left<=60000&&F>=15){pom.warned=true;announce('warn')}
   if(left>0)return;
   if(pom.phase==='focus'){
-    if(ws)hang();
     if(history.length>=2)$('end').click();
     const m=pom.n%4===0?15:B;pom.phase='break';pom.end=Date.now()+m*60000;announce('brk',m);
   }else{pom.n++;pom.phase='focus';pom.warned=false;pom.end=Date.now()+F*60000;announce('back',F)}
@@ -376,9 +410,9 @@ function setMode(m){
   else{exitMission();modeM=false;$('mpick').hidden=true;$('moodrow').hidden=false;$('topicrow').hidden=false;if(stash){history=stash.h;stash.n.forEach(n=>$('chat').append(n));stash=null}$('status').textContent=''}
   syncChips();
 }
-document.querySelectorAll('#modesw button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+document.querySelectorAll('#modesw button').forEach(b=>b.onclick=()=>{if(liveBusy())return;setMode(b.dataset.mode)});
 async function startMission(i){
-  if(busy)return;const m=MISSIONS[$('level').value][i];
+  if(busy||liveBusy())return;const m=MISSIONS[$('level').value][i];
   hang();if(!stash)stash={h:history,n:[...$('chat').childNodes]};history=[];$('chat').textContent='';mdone=new Set();mission={...m};theme(m);renderMissionList();
   $('mptitle').textContent='Misi: '+m.t+' · bersama '+m.n;$('mpanel').hidden=false;goalsView();go('chat');
   busy=true;sync();$('face').className='think';$('status').textContent=m.n+' lagi nyiapin adegan…';
@@ -387,7 +421,7 @@ async function startMission(i){
     const p=add('p',r.reply+'\n','chat'),b=document.createElement('button');b.textContent='🔊';b.onclick=()=>say(r.reply);p.append(b);$('face').className=r.emotion||'';say(r.reply)}
   catch(e){$('status').textContent=e.message;$('face').className=''}
   busy=false}
-$('mpquit').onclick=()=>setMode('free');
+$('mpquit').onclick=()=>{hang();setMode('free')};
 $('mpend').onclick=async()=>{
   if(busy||!mission||history.length<2)return;hang();busy=true;$('face').className='think';$('status').textContent='Nyiapin debrief…';
   const next=[...history,{role:'user',text:'[Misi dihentikan: keluar karakter dan beri debrief dalam bahasa Indonesia: tujuan yang tercapai dan 2-3 kesalahan utama beserta kalimat Jerman yang benar]'}];
