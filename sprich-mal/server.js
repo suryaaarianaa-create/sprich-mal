@@ -128,6 +128,11 @@ const routes={
     if(!j.name)throw new Error(j.error?.message||'Gagal membuat token live');
     return {token:j.name,model};
   },
+  async examiner({part,prompt,history,text}){
+    const stage=String(part||'Teil 1').slice(0,20);
+    const transcript=Array.isArray(history)?history.slice(-10).map(x=>(x.role==='ai'?'Prüfer':'Teilnehmer')+': '+String(x.text).slice(0,500)).join('\\n'):'';
+    return json(`Du bist Gesprächspartner und Prüfer für die mündliche Goethe-Zertifikat-B1-Prüfung. Phase: ${stage}. Aufgabe: ${String(prompt||'').slice(0,1200)}. Gespräch bisher:\\n${transcript}\\nUcapan peserta terbaru: ${String(text||'').slice(0,1500)}. Balas sebagai partner ujian yang aktif. Untuk Teil 1, ajak merencanakan bersama: tanggapi usulan, beri usulan sendiri, dan tanyakan pendapat. Untuk Teil 2, dengarkan presentasi, beri satu komentar singkat lalu satu pertanyaan relevan. Untuk Teil 3, beri feedback/pertanyaan dan tanggapi jawaban. Ucapkan 1-3 kalimat dalam bahasa Jerman level B1 yang natural, jangan terjemahkan. Beri koreksi ringkas bahasa Indonesia jika ada kesalahan penting. Jangan mengakhiri percakapan terlalu cepat. Kembalikan JSON: {"reply":"kalimat Jerman yang diucapkan partner","feedback":"koreksi singkat Indonesia atau kosong","finished":false}`,[{role:'user',parts:[{text:'Lanjutkan simulasi ujian lisan sekarang.'}]}]);
+  },
   async judge({prompt,text,level}){
     return json(`Kamu mentor Jerman berbahasa Indonesia santai. Nilai ucapan pelajar. Level: ${levelOf(level)} Kriteria sesuai level: A1/A2 kejelasan dan kosakata dasar; B1 kelancaran, weil/dass, urutan kata; B2 variasi kosakata, idiom, kekuatan argumen. Teks berasal dari transkripsi suara, abaikan huruf besar dan tanda baca. JSON: {"score":1-10,"good":["..."],"fix":["salah -> benar"],"spoken":"umpan balik 2-3 kalimat untuk diucapkan keras dalam bahasa Indonesia santai: satu hal bagus, lalu 1-2 perbaikan beserta kalimat Jerman yang benar"}`,
       [{role:'user',parts:[{text:'Tugas: '+String(prompt).slice(0,200)+'\nUcapan pelajar: '+String(text).slice(0,3000)}]}]);
