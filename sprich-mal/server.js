@@ -1,5 +1,5 @@
 const http=require('http'),fs=require('fs'),path=require('path');
-const KEY=process.env.GEMINI_API_KEY;
+const KEYS=[process.env.GEMINI_API_KEY,process.env.GEMINI_API_KEY_2].filter((v,i,a)=>v&&a.indexOf(v)===i);
 const CHAT=process.env.CHAT_MODEL||'gemini-4-hydrogen';
 const TTS=process.env.TTS_MODEL||'gemini-3.8-flash-lite-tts';
 const VOICE=process.env.VOICE||'Kore';
@@ -70,10 +70,23 @@ async function fetchWithRetry(url,options={},attempts=2){
   throw last||new Error('Provider tidak merespons');
 }
 
+async function geminiFetch(url,init={}){
+  if(!KEYS.length)throw new Error('GEMINI_API_KEY belum diatur di Vercel');
+  let last;
+  for(let i=0;i<KEYS.length;i++){
+    try{return await fetchWithRetry(url,{...init,headers:{...(init.headers||{}),'x-goog-api-key':KEYS[i]}})}
+    catch(error){
+      last=error;
+      const quota=error.status===429||error.status===403&&/quota|rate.?limit|billing/i.test(error.message||'')||error.noRetry;
+      if(!quota||i===KEYS.length-1)throw error;
+    }
+  }
+  throw last||new Error('Semua API key Gemini gagal');
+}
 async function gemini(model,body){
-  if(!KEY)throw new Error('GEMINI_API_KEY belum diatur di Vercel');
-  const r=await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {method:'POST',headers:{'content-type':'application/json','x-goog-api-key':KEY},body:JSON.stringify(body)});
+  if(!KEYS.length)throw new Error('GEMINI_API_KEY belum diatur di Vercel');
+  const r=await geminiFetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json();
   const parts=j.candidates?.[0]?.content?.parts;
   if(!parts)throw new Error(j.promptFeedback?.blockReason||'Provider tidak mengembalikan jawaban');
@@ -125,12 +138,12 @@ const routes={
       [{role:'user',parts:[{inlineData:{mimeType:safeMime,data:audio}}]}]);
   },
   async token({level,mood,topic,review,slow,mission,voice,recent}={}){
-    if(!KEY)throw new Error('GEMINI_API_KEY belum diatur di Vercel');
+    if(!KEYS.length)throw new Error('GEMINI_API_KEY belum diatur di Vercel');
     const rc=Array.isArray(recent)&&recent.length?` Percakapan sebelumnya (sambungan sempat terputus; lanjutkan natural tanpa menyapa ulang dan tanpa membahas koneksi): ${recent.slice(-8).map(m=>(m.role==='ai'?'Kamu':'Dia')+': '+String(m.text).slice(0,200)).join(' | ')}.`:'';
     const m=moodOf(mood),at=ms=>new Date(Date.now()+ms).toISOString();
     const model='models/'+(process.env.LIVE_MODEL||'gemini-4-live');
-    const r=await fetchWithRetry('https://generativelanguage.googleapis.com/v1alpha/auth_tokens',{method:'POST',
-      headers:{'content-type':'application/json','x-goog-api-key':KEY},
+    const r=await geminiFetch('https://generativelanguage.googleapis.com/v1alpha/auth_tokens',{method:'POST',
+      headers:{'content-type':'application/json'},
       body:JSON.stringify({uses:1,expireTime:at(30*60000),newSessionExpireTime:at(60000),bidiGenerateContentSetup:{model,
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:pickVoice(voice,m)}}}},
         systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Kecepatan bicara: ${PACE[level]||PACE.B1}. Ikuti level ini dengan ketat: ${levelOf(level)} ${extra({topic,review,mission})} ${slow?"Bicaralah pelan dan jelas, beri jeda antar kalimat. ":""}${rc}Ini telepon: jawab pendek dan spontan: obrolan dalam bahasa Indonesia, kalimat latihan dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia. PENGECUALIAN: selama adegan misi roleplay aturan bahasa ini ditangguhkan (tetap in-character berbahasa Jerman sesuai level); berlaku lagi saat debrief setelah misi selesai.`}]},
@@ -159,9 +172,9 @@ const routes={
   },
   async health(){
     // Passive health check: never spend paid/free provider requests just to open diagnostics.
-    const configured=!!KEY;
+    const configured=KEYS.length>0;
     return {
-      kunci:configured?'✅ GEMINI_API_KEY terisi':'❌ GEMINI_API_KEY belum diatur di Vercel',
+      kunci:configured?'✅ '+KEYS.length+' Gemini API key tersedia':'❌ GEMINI_API_KEY belum diatur di Vercel',
       chat:configured?'⚪ Chat dikonfigurasi ('+CHAT+'); tes provider dilewati agar tidak memakai kuota.':'❌ Chat: API key belum diatur',
       suara:configured?'⚪ TTS dikonfigurasi ('+TTS+'); tes provider dilewati agar tidak memakai kuota.':'❌ Suara: API key belum diatur',
       live:configured?'⚪ Live dikonfigurasi ('+(process.env.LIVE_MODEL||'gemini-4-live')+'); tes provider dilewati agar tidak memakai kuota.':'❌ Telepon live: API key belum diatur',
