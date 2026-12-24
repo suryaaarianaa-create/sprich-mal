@@ -85,6 +85,8 @@ nav [aria-current=true] span{animation:hop .35s}@keyframes hop{40%{transform:tra
 .seg button{box-shadow:none;border:0;border-radius:999px;padding:9px;color:var(--sub);background:transparent}.seg [aria-pressed=true]{background:var(--a);color:#fff}
 #mpick{flex:none}#mgrid{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px}
 .mcard{flex:none;min-width:190px;max-width:230px;text-align:left;display:grid;gap:2px;padding:10px 14px;border-radius:16px;white-space:normal}.mcard small{font-weight:500;color:var(--sub);font-size:.75rem}.mcard[aria-pressed=true]{outline:2px solid var(--a)}
+
+#t-prufung .mcard{min-width:0;max-width:none;width:100%;background:var(--soft);box-shadow:none;border:1px solid var(--line)}#examtask{font-weight:700}#examchoices button{text-align:left;box-shadow:none}#examchoices button[aria-pressed=true]{border:2px solid var(--a);background:var(--soft)}#examclock{font-variant-numeric:tabular-nums;font-weight:800}#examanswer{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
 </style>
 <main class="app" data-tab="chat">
 <header><div class="brand"><img src="/icon-192.png" alt="" width="40" height="40"><div><h1 id="hname">Lena</h1><small id="streak">Mentor Jerman AI</small></div></div><select id="level" aria-label="Level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select></header>
@@ -104,6 +106,31 @@ nav [aria-current=true] span{animation:hop .35s}@keyframes hop{40%{transform:tra
 </section>
 <section id="t-latih" class="tab"><h2>Sprechen: latihan ngomong</h2><div id="dmode"></div><div id="dcard"></div><div class="actions"><button id="dsay">🔊 Dengar</button><button id="drec">🎤 Rekam</button><button id="dnext">⏭ Lanjut</button></div><pre id="dres" hidden></pre></section>
 <section id="t-kartu" class="tab"><h2>Flashcard</h2><div id="card"></div><div id="vcount"></div><div class="actions"><button id="vsay">🔊 Dengar</button><button id="vno">🔁 Belum</button><button id="vok">✅ Hafal</button></div></section>
+<section id="t-prufung" class="tab">
+<h2>🏅 Goethe-Zertifikat B1 · Prüfungstraining</h2>
+<p class="hint">Simulasi 4 modul berdasarkan format Modellsatz Erwachsene. Setiap modul dinilai terpisah; target latihan 60/100.</p>
+<div id="examhome" class="card">
+<b>Pilih modul ujian</b>
+<div id="exammodules" style="display:grid;gap:8px;margin-top:10px">
+<button class="mcard" data-exam="Lesen">📖 Lesen <small>5 Teile · 65 Minuten · memahami teks & informasi</small></button>
+<button class="mcard" data-exam="Hören">🎧 Hören <small>4 Teile · 40 Minuten · pengumuman, percakapan, radio</small></button>
+<button class="mcard" data-exam="Schreiben">✍️ Schreiben <small>3 Aufgaben · 60 Minuten · menulis pesan dan opini</small></button>
+<button class="mcard" data-exam="Sprechen">🗣️ Sprechen <small>3 Teile · sekitar 15 menit / 2 peserta</small></button>
+</div>
+</div>
+<div id="examwork" class="card" hidden>
+<div class="row" style="justify-content:space-between"><b id="examtitle">Modul</b><button id="examback">← Modul</button></div>
+<div id="examclock" class="hint" style="margin:6px 0"></div>
+<div id="examtask" style="white-space:pre-wrap;line-height:1.65"></div>
+<div id="examchoices" style="display:grid;gap:8px;margin-top:12px"></div>
+<textarea id="examanswer" rows="6" placeholder="Tulis jawaban dalam bahasa Jerman…" style="width:100%;margin-top:10px" hidden></textarea>
+<div id="examcontrols" class="actions" style="margin-top:10px">
+<button id="examaudio" hidden>🔊 Dengarkan</button><button id="examrecord" hidden>🎤 Rekam jawaban</button><button id="examsubmit" class="primary">Kirim jawaban</button>
+</div>
+<div id="examfeedback" style="white-space:pre-wrap;margin-top:12px"></div>
+<div id="examnextrow" style="margin-top:10px" hidden><button id="examnext" class="primary" style="width:100%">Lanjut →</button></div>
+</div>
+</section>
 <section id="t-lain" class="tab"><h2>Lainnya</h2>
 <div class="card"><b>⏱️ Pomodoro</b><p class="hint">Lena yang ngitung dan ngingetin pakai suara.</p><div class="row"><select id="pf" aria-label="Fokus"><option value="15">Fokus 15 menit</option><option value="25" selected>Fokus 25 menit</option><option value="45">Fokus 45 menit</option></select><select id="pb" aria-label="Istirahat"><option value="5" selected>Istirahat 5 menit</option><option value="10">Istirahat 10 menit</option></select></div><button id="pgo" style="width:100%;margin-top:10px">▶ Mulai Pomodoro</button><div id="pstate" style="margin-top:8px"></div></div>
 <div class="card"><b>🎙️ Suara</b><div class="row" style="margin-top:10px"><select id="voice" aria-label="Suara Lena"><option value="">Otomatis (ikut mode)</option><option>Kore</option><option>Aoede</option><option>Leda</option><option>Zephyr</option><option>Puck</option><option>Charon</option><option>Sulafat</option><option>Gacrux</option></select><button id="slow" aria-pressed="false">🐢 Bicara pelan: mati</button></div></div>
@@ -112,7 +139,7 @@ nav [aria-current=true] span{animation:hop .35s}@keyframes hop{40%{transform:tra
 </section>
 </div>
 <div id="err" hidden></div>
-<nav><button data-tab="chat" aria-current="true"><span>💬</span>Ngobrol</button><button data-tab="latih"><span>🎯</span>Sprechen</button><button data-tab="kartu"><span>🃏</span>Kartu</button><button data-tab="lain"><span>⚙️</span>Lainnya</button></nav>
+<nav><button data-tab="chat" aria-current="true"><span>💬</span>Ngobrol</button><button data-tab="latih"><span>🎯</span>Sprechen</button><button data-tab="prufung"><span>🏅</span>B1 Prüfung</button><button data-tab="kartu"><span>🃏</span>Kartu</button><button data-tab="lain"><span>⚙️</span>Lainnya</button></nav>
 </main>
 <script>
 let stash=null,modeM=false;
@@ -459,4 +486,45 @@ window.addEventListener('unhandledrejection',e=>showErr(String(e.reason&&e.reaso
 
 $('hcheck').onclick=async()=>{const o=$('hres');o.hidden=false;o.textContent='Mengecek…';
   try{const r=await api('health',{});o.textContent=[r.kunci,r.chat,r.suara,r.live].join('\n\n')}catch(e){o.textContent='❌ Server nggak bisa dihubungi: '+e.message+'\n(Cek apakah Vercel sudah Ready.)'}};
+
+/* Goethe B1 exam simulator: task formats and timings follow the uploaded Modellsatz Erwachsene. */
+const EXAM={
+ Lesen:{minutes:65,tasks:[
+  {q:'Teil 1 · Lies den Blogtext: Susanne bemerkt erst nach einem Anruf, dass ihre Brieftasche fehlt. Ein Finder gibt sie bei der Bank ab.\nAussage: Susanne bemerkte den Verlust schon vor dem Anruf.',opts:['Richtig','Falsch'],a:1},
+  {q:'Teil 2 · Lies den Text: Ein Dorf erzeugt mit Biogas mehr Strom, als es selbst verbraucht.\nWorum geht es hauptsächlich?',opts:['Um umweltfreundliche Energieversorgung eines Dorfes','Um eine neue Universität','Um den Bau einer Autobahn'],a:0},
+  {q:'Teil 3 · Eine Person möchte Deutsch am Computer lernen. Welche Anzeige passt?',opts:['Ein Online-Lernportal mit Übungen','Ein gedrucktes Wörterbuch','Ein Abendkurs vor Ort'],a:0},
+  {q:'Teil 4 · Kommentar: „Ein Verbot macht verbotene Spiele nur interessanter. Es ist außerdem kaum durchsetzbar.“ Ist die Person für ein Verbot?',opts:['Ja','Nein'],a:1},
+  {q:'Teil 5 · Hausordnung: Fahrräder müssen in den Fahrradkeller gebracht und abgeschlossen werden. Was müssen Schüler tun?',opts:['Fahrräder im Fahrradkeller abstellen','Fahrräder im Klassenraum lassen','Fahrräder mit nach Hause nehmen'],a:0}
+ ]},
+ Hören:{minutes:40,tasks:[
+  {q:'Teil 1 · Durchsage am Bahnhof (synthetische Audioübung): Der Zug nach Köln hat heute 20 Minuten Verspätung. Reisende nach Bonn sollen Gleis 4 benutzen.\nWas stimmt?',opts:['Der Zug kommt pünktlich.','Der Zug hat Verspätung.','Der Zug fällt aus.'],a:1,audio:'Achtung am Bahnhof: Der Zug nach Köln hat heute zwanzig Minuten Verspätung. Reisende nach Bonn benutzen bitte Gleis vier.'},
+  {q:'Teil 2 · Interview (synthetische Audioübung): Maria fährt am Wochenende gern mit dem Fahrrad, weil sie sich an der frischen Luft entspannen kann.\nWarum fährt Maria Fahrrad?',opts:['Sie möchte Geld verdienen.','Sie möchte sich entspannen.','Sie muss zur Arbeit.'],a:1,audio:'Am Wochenende fahre ich gern mit dem Fahrrad, weil ich mich an der frischen Luft entspannen kann.'},
+  {q:'Teil 3 · Gespräch (synthetische Audioübung): Zwei Freunde treffen sich am Samstag um 15 Uhr im Café.\nWann treffen sie sich?',opts:['Am Freitag um 15 Uhr','Am Samstag um 15 Uhr','Am Samstag um 17 Uhr'],a:1,audio:'Dann treffen wir uns am Samstag um fünfzehn Uhr im Café, direkt neben dem Kino.'},
+  {q:'Teil 4 · Radiosendung (synthetische Audioübung): Die Sprecherin empfiehlt, weniger Plastik zu benutzen und eine Stofftasche mitzunehmen.\nWas empfiehlt sie?',opts:['Mehr Plastik kaufen','Eine Stofftasche benutzen','Mit dem Auto fahren'],a:1,audio:'Mein Tipp für den Alltag: Benutzen Sie weniger Plastik und nehmen Sie beim Einkaufen eine Stofftasche mit.'}
+ ]},
+ Schreiben:{minutes:60,tasks:[
+  {q:'Aufgabe 1 · Persönliche Mitteilung (Kontaktpflege).\nDu kannst am Wochenende nicht zum Geburtstag deines Freundes kommen. Schreib eine Nachricht: Entschuldige dich, erkläre den Grund und schlage ein anderes Treffen vor. (ca. 80 Wörter)',writing:true,prompt:'Bewerte diese B1-Nachricht nach Aufgabenerfüllung, Kohärenz, Wortschatz und Strukturen. Gib Punkte 0–100, Korrekturen und kurze Erklärung auf Indonesisch.'},
+  {q:'Aufgabe 2 · Persönliche Meinung.\nThema: Sollten Jugendliche einen Nebenjob haben? Schreibe deine Meinung mit Gründen, Beispielen sowie Vor- und Nachteilen. (ca. 80 Wörter)',writing:true,prompt:'Bewerte diesen B1-Meinungstext nach Inhalt, Kohärenz, Wortschatz und Grammatik. Gib Punkte 0–100, Korrekturen und Erklärung auf Indonesisch.'},
+  {q:'Aufgabe 3 · Interaktion.\nDu hast ein Buch ausgeliehen und es beschädigt zurückgegeben. Schreib an die Bibliothek: Entschuldige dich und frage, wie du das Problem lösen kannst. (ca. 40 Wörter)',writing:true,prompt:'Bewerte diese kurze formelle B1-Nachricht nach Aufgabenerfüllung, Höflichkeit, Wortschatz und Grammatik. Gib Punkte 0–100 und Korrekturen auf Indonesisch.'}
+ ]},
+ Sprechen:{minutes:15,tasks:[
+  {q:'Teil 1 · Gemeinsam etwas planen (simulasi dengan AI).\nEin Teilnehmer aus eurem Deutschkurs liegt im Krankenhaus. Plant gemeinsam den Besuch und die Hilfe danach.\n• Wann besuchen?\n• Wie hinkommen?\n• Was mitnehmen?\n• Wie kann man helfen?\nSprich mit Vorschlägen, Zustimmung und Gegenfragen. Rekam jawabanmu sekitar 1 menit.',speaking:true,sec:60,prompt:'Nilai respons Teil 1 Goethe B1: kemampuan membuat usulan, menyetujui/menolak dengan sopan, bertanya balik, interaksi, kosakata dan struktur. Skor 0–100, koreksi dan saran dalam bahasa Indonesia.'},
+  {q:'Teil 2 · Ein Thema präsentieren (circa 3 Minuten).\nThema: Soll man im Ausland studieren?\nIkuti 5 Folien/poin berikut:\n1. Thema vorstellen und Struktur erklären\n2. Eigene Erfahrungen / Erlebnis\n3. Situation im Heimatland + Beispiele\n4. Vor- und Nachteile + eigene Meinung\n5. Schluss und Dank\nGunakan catatan, lalu bicara bebas sekitar 3 menit.',speaking:true,sec:180,prompt:'Nilai presentasi Goethe B1 Teil 2. Periksa apakah semua 5 poin dibahas, pembukaan/penutup, alur, kosakata dan struktur kalimat. Skor 0–100, koreksi dan umpan balik bahasa Indonesia.'},
+  {q:'Teil 3 · Über ein Thema sprechen.\nSetelah presentasi: beri feedback singkat, sebutkan hal yang menarik, ajukan satu pertanyaan, lalu jawab pertanyaan tentang presentasimu.\nRekam jawaban sekitar 1 menit.',speaking:true,sec:60,prompt:'Nilai Goethe B1 Sprechen Teil 3: feedback yang relevan, kemampuan bertanya, menjawab spontan dan interaksi. Skor 0–100, koreksi dan umpan balik Indonesia.'}
+ ]}
+};
+let exMod='',exIndex=0,exAnswers=[],exChoice=-1,exRec=null,exStart=0,exTick=null;
+function examHome(){ $('examhome').hidden=false;$('examwork').hidden=true; }
+function examStart(mod){exMod=mod;exIndex=0;exAnswers=[];exStart=Date.now();$('examhome').hidden=true;$('examwork').hidden=false;$('examtitle').textContent='Goethe B1 · '+mod;examDraw();if(exTick)clearInterval(exTick);exTick=setInterval(()=>{const sec=Math.max(0,EXAM[exMod].minutes*60-Math.floor((Date.now()-exStart)/1000));$('examclock').textContent='⏱ '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')+' · '+(exIndex+1)+'/'+EXAM[exMod].tasks.length},1000)}
+function examDraw(){const t=EXAM[exMod].tasks[exIndex];exChoice=-1;$('examtask').textContent=t.q;$('examfeedback').textContent='';$('examnextrow').hidden=true;$('examchoices').textContent='';$('examanswer').hidden=!t.writing;$('examanswer').value='';$('examaudio').hidden=!t.audio;$('examrecord').hidden=!(t.speaking||t.writing);$('examrecord').textContent=t.speaking?'🎤 Rekam jawaban':'🎤 Ucapkan jawaban';$('examsubmit').hidden=!!t.speaking;
+ if(t.opts)t.opts.forEach((v,i)=>{const b=document.createElement('button');b.textContent=String.fromCharCode(65+i)+'. '+v;b.onclick=()=>{exChoice=i;[...$('examchoices').children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i))};b.setAttribute('aria-pressed','false');$('examchoices').append(b)});
+}
+$('exammodules').querySelectorAll('[data-exam]').forEach(b=>b.onclick=()=>examStart(b.dataset.exam));
+$('examback').onclick=()=>{if(exRec&&exRec.state==='recording')exRec.stop();if(exTick)clearInterval(exTick);examHome()};
+$('examaudio').onclick=()=>{const t=EXAM[exMod].tasks[exIndex];say(t.audio)};
+async function examScore(text){const t=EXAM[exMod].tasks[exIndex];$('examfeedback').textContent='Lena sedang menilai…';try{const j=await api('judge',{prompt:t.prompt||'Nilai kemampuan bahasa Jerman level B1, beri skor 0–100, koreksi dan penjelasan bahasa Indonesia.',text,level:'B1'});const score=Math.max(0,Math.min(100,Math.round(Number(j.score||0)*10)));exAnswers.push({text,score});$('examfeedback').textContent='Skor latihan: '+score+'/100 '+(score>=60?'· Target latihan tercapai':'· Perlu latihan lagi')+'\n\n👍 '+[].concat(j.good||[]).join('\n👍 ')+'\n\n🔧 '+[].concat(j.fix||[]).join('\n🔧 ')+'\n\n'+String(j.spoken||'');$('examnextrow').hidden=false;say(String(j.spoken||''))}catch(e){$('examfeedback').textContent='Gagal menilai: '+e.message}}
+$('examsubmit').onclick=()=>{const t=EXAM[exMod].tasks[exIndex];if(t.opts){if(exChoice<0){$('examfeedback').textContent='Pilih satu jawaban dulu.';return}const ok=exChoice===t.a;exAnswers.push({score:ok?100:0});$('examfeedback').textContent=ok?'✅ Richtig!':'❌ Leider falsch. Jawaban benar: '+t.opts[t.a];$('examnextrow').hidden=false}else if(t.writing){const v=$('examanswer').value.trim();if(v.split(/\s+/).length<10){$('examfeedback').textContent='Tulis jawaban lebih lengkap dulu.';return}examScore(v)}};
+$('examnext').onclick=()=>{exIndex++;if(exIndex<EXAM[exMod].tasks.length){examDraw();return}const avg=Math.round(exAnswers.reduce((a,x)=>a+x.score,0)/Math.max(1,exAnswers.length));$('examtask').textContent='Modul '+exMod+' selesai.';$('examchoices').textContent='';$('examanswer').hidden=true;$('examcontrols').hidden=true;$('examfeedback').textContent='Hasil latihan: '+avg+'/100\n'+(avg>=60?'Target 60% tercapai.':'Target 60% belum tercapai. Ulangi latihan untuk memperbaiki hasil.')+'\n\nIni skor latihan AI, bukan hasil sertifikasi resmi.';$('examnextrow').hidden=true;clearInterval(exTick);$('examclock').textContent='Selesai';const b=document.createElement('button');b.textContent='Kembali ke modul';b.onclick=()=>{$('examcontrols').hidden=false;examHome()};$('examnextrow').hidden=false;$('examnextrow').append(b)};
+$('examrecord').onclick=async()=>{if(exRec){if(exRec.state==='recording')exRec.stop();return}if(busy||callOn){$('examfeedback').textContent='Tutup sesi live dulu.';return}if(!navigator.mediaDevices||!window.MediaRecorder){$('examfeedback').textContent='Browser ini tidak mendukung rekaman mikrofon.';return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[],t=EXAM[exMod].tasks[exIndex],r=exRec=new MediaRecorder(stream,{audioBitsPerSecond:32000});r.ondataavailable=e=>chunks.push(e.data);r.onstop=()=>{stream.getTracks().forEach(x=>x.stop());exRec=null;$('examrecord').textContent='🎤 Rekam jawaban';const blob=new Blob(chunks,{type:r.mimeType}),reader=new FileReader();reader.onload=async()=>{try{const st=await api('stt',{audio:reader.result.split(',')[1],mime:blob.type});if(!st.text)throw new Error('Suara tidak terdengar');$('examfeedback').textContent='Transkrip: '+st.text;await examScore(st.text)}catch(e){$('examfeedback').textContent=e.message}};reader.readAsDataURL(blob)};r.start();$('examrecord').textContent='⏹ Selesai merekam';$('examfeedback').textContent='Sedang merekam…';setTimeout(()=>{if(r.state==='recording')r.stop()},(t.sec||90)*1000)}catch(e){$('examfeedback').textContent='Mikrofon ditolak. Izinkan akses mic di browser.'}};
+
 </script></html>
