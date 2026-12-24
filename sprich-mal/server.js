@@ -156,18 +156,15 @@ const routes={
       [{role:'user',parts:[{text:'Tugas: '+String(prompt).slice(0,200)+'\nUcapan pelajar: '+String(text).slice(0,3000)}]}]);
   },
   async health(){
-    const r={},clean=e=>String(e.message||e).replace(/AQ\.[\w-]+|AIza[\w-]+/g,'***').slice(0,200);
-    r.kunci=KEY?'✅ GEMINI_API_KEY terisi':'❌ GEMINI_API_KEY belum diisi di Vercel';
-    if(!KEY){r.chat='❌ Chat: API key belum diatur';r.suara='❌ Suara: API key belum diatur';r.live='❌ Telepon live: API key belum diatur';return r;}
-    const checks=await Promise.allSettled([
-      json('Balas JSON {"ok":true}',[{role:'user',parts:[{text:'ping'}]}]),
-      routes.tts({text:'Hallo',level:'A1'}),
-      routes.token({level:'A1'})
-    ]);
-    r.chat=checks[0].status==='fulfilled'?'✅ Chat OK ('+CHAT+')':'❌ Chat ('+CHAT+'): '+clean(checks[0].reason);
-    r.suara=checks[1].status==='fulfilled'?'✅ Suara OK ('+TTS+')':'❌ Suara ('+TTS+'): '+clean(checks[1].reason);
-    r.live=checks[2].status==='fulfilled'?'✅ Telepon live OK':'❌ Telepon live: '+clean(checks[2].reason);
-    return r;
+    // Passive health check: never spend paid/free provider requests just to open diagnostics.
+    const configured=!!KEY;
+    return {
+      kunci:configured?'✅ GEMINI_API_KEY terisi':'❌ GEMINI_API_KEY belum diatur di Vercel',
+      chat:configured?'⚪ Chat dikonfigurasi ('+CHAT+'); tes provider dilewati agar tidak memakai kuota.':'❌ Chat: API key belum diatur',
+      suara:configured?'⚪ TTS dikonfigurasi ('+TTS+'); tes provider dilewati agar tidak memakai kuota.':'❌ Suara: API key belum diatur',
+      live:configured?'⚪ Live dikonfigurasi ('+(process.env.LIVE_MODEL||'gemini-4-live')+'); tes provider dilewati agar tidak memakai kuota.':'❌ Telepon live: API key belum diatur',
+      catatan:'Pemeriksaan ini hanya memeriksa konfigurasi, bukan memastikan kuota atau ketersediaan provider.'
+    };
   },
   async tts({text,mood,slow,voice,level}={}){
     if(typeof text!=='string'||!text.trim())throw Object.assign(new Error('Teks suara kosong.'),{status:400});
