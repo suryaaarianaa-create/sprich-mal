@@ -142,7 +142,11 @@ const routes={
     const transcript=Array.isArray(history)?history.slice(-10).map(x=>(x.role==='ai'?'Prüfer':'Teilnehmer')+': '+String(x.text).slice(0,500)).join('\n'):'';
     const candidate=String(text||'').slice(0,1500);
     const system='Du bist Gesprächspartner und Prüfer für die mündliche Goethe-Zertifikat-B1-Prüfung. Phase: '+stage+'. Aufgabe: '+String(prompt).slice(0,1200)+'. Gespräch bisher: '+transcript+'. Ucapan peserta terbaru: '+candidate+'. Balas sebagai partner ujian yang aktif. Für Teil 1: reagiere auf Vorschläge, mache eigene Vorschläge und frage nach der Meinung. Für Teil 2: höre die Präsentation, gib kurzes Feedback und stelle eine passende Rückfrage. Für Teil 3: gib zuerst eine kurze Mini-Präsentation, bitte um Feedback und eine Frage, danach reagiere. Wenn noch kein Kandidatentext vorliegt, gib score 0 und feedback leer. Wenn Kandidatentext vorliegt, bewerte nur dessen B1-Leistung (Aufgabenerfüllung, Verständlichkeit, Wortschatz, Grammatik) mit score 1 bis 10. Antworte 1-3 Sätze auf Deutsch B1 als Partner. Gib eine kurze Korrektur auf Indonesisch. Antworte als JSON mit reply, feedback, score, good und fix.';
-    return json(system,[{role:'user',parts:[{text:'Lanjutkan simulasi ujian lisan sekarang.'}]}]);
+    const r=await json(system,[{role:'user',parts:[{text:'Lanjutkan simulasi ujian lisan sekarang.'}]}]);
+    r.reply=String(r.reply||'');r.feedback=String(r.feedback||'');r.score=Math.max(0,Math.min(10,Number(r.score)||0));
+    r.good=Array.isArray(r.good)?r.good.filter(Boolean):[].concat(r.good||[]).filter(Boolean);
+    r.fix=Array.isArray(r.fix)?r.fix.filter(Boolean):[].concat(r.fix||[]).filter(Boolean);
+    return r;
   },
   async judge({prompt,text,level}={}){
     if(typeof text!=='string'||text.trim().length<3)throw Object.assign(new Error('Jawaban belum diisi.'),{status:400});
