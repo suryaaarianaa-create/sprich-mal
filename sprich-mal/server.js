@@ -37,23 +37,57 @@ function extra(o){
   const t=String(o.topic||'Ngobrol bebas').slice(0,60),r=(Array.isArray(o.review)?o.review:[]).slice(0,3).map(x=>String(x).slice(0,120));
   return `Topik sesi: ${t}. Arahkan obrolan ke topik ini.`+(r.length?` Di awal sesi, sebelum lanjut topik, ajak dia ngulang kesalahan lama lewat kuis ringan, satu per giliran: ${r.join(' | ')}.`:'');
 }
-const hits=new Map();
-function limited(ip){const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);return a.length>12}
-let dayKey='',dayCount=0;
-function overDaily(){const d=new Date().toDateString();if(d!==dayKey){dayKey=d;dayCount=0}return ++dayCount>Number(process.env.DAILY_LIMIT||500)}
+// No per-instance request counters: Vercel serverless instances are ephemeral and
+// local counters caused random 429s. Provider quotas still apply; transient failures
+// are retried with backoff below.
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function fetchWithRetry(url,options={},attempts=3){
+  let last;
+  for(let attempt=0;attempt<attempts;attempt++){
+    try{
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),45000);
+      let response;
+      try{response=await fetch(url,{...options,signal:controller.signal})}
+      finally{clearTimeout(timer)}
+      if(response.ok)return response;
+      const body=await response.json().catch(()=>({}));
+      const message=body.error?.message||response.statusText||String(response.status);
+      const error=new Error(message);error.status=response.status;
+      if(![408,429,500,502,503,504].includes(response.status)||attempt===attempts-1)throw error;
+      last=error;
+      const retryAfter=Number(response.headers.get('retry-after'));
+      await sleep(retryAfter>0?Math.min(retryAfter*1000,15000):Math.min(1000*2**attempt,8000)+Math.floor(Math.random()*300));
+    }catch(error){
+      last=error;
+      if(error.status&&!([408,429,500,502,503,504].includes(error.status)))throw error;
+      if(attempt===attempts-1)throw error;
+      await sleep(Math.min(1000*2**attempt,8000)+Math.floor(Math.random()*300));
+    }
+  }
+  throw last||new Error('Provider tidak merespons');
+}
 
 async function gemini(model,body){
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+  if(!KEY)throw new Error('GEMINI_API_KEY belum diatur di Vercel');
+  const r=await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {method:'POST',headers:{'content-type':'application/json','x-goog-api-key':KEY},body:JSON.stringify(body)});
   const j=await r.json();
-  if(!r.ok)throw new Error(j.error?.message||r.status);
-  return j.candidates[0].content.parts;
+  const parts=j.candidates?.[0]?.content?.parts;
+  if(!parts)throw new Error(j.promptFeedback?.blockReason||'Provider tidak mengembalikan jawaban');
+  return parts;
 }
 async function json(system,contents){
-  const body=think=>({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{responseMimeType:'application/json',...(think?{thinkingConfig:{thinkingLevel:process.env.THINKING||'low'}}:{})}});
-  let p;
-  try{p=await gemini(CHAT,body(true))}catch(e){p=await gemini(CHAT,body(false))}
-  return JSON.parse(p.map(x=>x.text||'').join(''));
+  const body={systemInstruction:{parts:[{text:system}]},contents,generationConfig:{responseMimeType:'application/json',thinkingConfig:{thinkingLevel:process.env.THINKING||'low'}}};
+  try{
+    const p=await gemini(CHAT,body);
+    return JSON.parse(p.map(x=>x.text||'').join(''));
+  }catch(error){
+    const fallback=process.env.CHAT_FALLBACK_MODEL;
+    if(!fallback||fallback===CHAT)throw error;
+    const p=await gemini(fallback,{...body,generationConfig:{responseMimeType:'application/json'}});
+    return JSON.parse(p.map(x=>x.text||'').join(''));
+  }
 }
 
 function wav(pcm,rate){
@@ -84,14 +118,14 @@ const routes={
     const rc=Array.isArray(recent)&&recent.length?` Percakapan sebelumnya (sambungan sempat terputus; lanjutkan natural tanpa menyapa ulang dan tanpa membahas koneksi): ${recent.slice(-8).map(m=>(m.role==='ai'?'Kamu':'Dia')+': '+String(m.text).slice(0,200)).join(' | ')}.`:'';
     const m=moodOf(mood),at=ms=>new Date(Date.now()+ms).toISOString();
     const model='models/'+(process.env.LIVE_MODEL||'gemini-4-live');
-    const r=await fetch('https://generativelanguage.googleapis.com/v1alpha/auth_tokens',{method:'POST',
+    const r=await fetchWithRetry('https://generativelanguage.googleapis.com/v1alpha/auth_tokens',{method:'POST',
       headers:{'content-type':'application/json','x-goog-api-key':KEY},
       body:JSON.stringify({uses:1,expireTime:at(30*60000),newSessionExpireTime:at(60000),bidiGenerateContentSetup:{model,
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:pickVoice(voice,m)}}}},
         systemInstruction:{parts:[{text:`${PERSONA}\n${m.persona}\nGaya suara: ${m.style}. Kecepatan bicara: ${PACE[level]||PACE.B1}. Ikuti level ini dengan ketat: ${levelOf(level)} ${extra({topic,review,mission})} ${slow?"Bicaralah pelan dan jelas, beri jeda antar kalimat. ":""}${rc}Ini telepon: jawab pendek dan spontan: obrolan dalam bahasa Indonesia, kalimat latihan dalam bahasa Jerman. Setiap kali dia salah grammar, pilihan kata, atau pengucapan yang jelas, SEBELUM lanjut ngobrol bilang dengan suara dalam bahasa Indonesia: bagian mana yang salah, kenapa, dan kalimat Jerman yang benar. Lalu minta dia ulangi. Singkat, sesuai karaktermu. Kalau ragu atau sudah benar, jangan mengoreksi. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia. PENGECUALIAN: selama adegan misi roleplay aturan bahasa ini ditangguhkan (tetap in-character berbahasa Jerman sesuai level); berlaku lagi saat debrief setelah misi selesai.`}]},
         contextWindowCompression:{slidingWindow:{}},inputAudioTranscription:{},outputAudioTranscription:{}}})});
     const j=await r.json();
-    if(!r.ok)throw new Error(j.error?.message||r.status);
+    if(!j.name)throw new Error(j.error?.message||'Gagal membuat token live');
     return {token:j.name,model};
   },
   async judge({prompt,text,level}){
@@ -107,8 +141,11 @@ const routes={
     return r;
   },
   async tts({text,mood,slow,voice,level}){
-    const p=await gemini(TTS,{contents:[{role:'user',parts:[{text:speakable(text,mood),speech_metadata:{style:moodOf(mood).style+", "+(PACE[level]||PACE.B1)+(slow?", speaking slowly and clearly with clear pauses":"")}}]}],
-      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:pickVoice(voice,moodOf(mood))}}}});
+    const ttsBody={contents:[{role:'user',parts:[{text:speakable(text,mood),speech_metadata:{style:moodOf(mood).style+", "+(PACE[level]||PACE.B1)+(slow?", speaking slowly and clearly with clear pauses":"")}}]}],
+      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:pickVoice(voice,moodOf(mood))}}}};
+    let p;
+    try{p=await gemini(TTS,ttsBody)}
+    catch(error){const fallback=process.env.TTS_FALLBACK_MODEL;if(!fallback||fallback===TTS)throw error;p=await gemini(fallback,ttsBody)}
     const d=p.find(x=>x.inlineData).inlineData;
     let buf=Buffer.from(d.data,'base64');
     if(buf.subarray(0,4).toString()!=='RIFF')buf=wav(buf,Number(/rate=(\d+)/.exec(d.mimeType)?.[1]||24000));
@@ -120,14 +157,12 @@ async function handler(req,res){
   if(req.method==='GET')return send(200,fs.readFileSync(path.join(__dirname,'public/index.html')),'text/html; charset=utf-8');
   const fn=req.url.replace('/api/','');
   if(req.method!=='POST'||!Object.hasOwn(routes,fn))return send(404,'{}');
-  const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').pop().trim();
-  if(limited(ip)||overDaily())return send(429,'{"error":"Kebanyakan request, coba lagi nanti."}');
   let raw='';
   if(req.body!==undefined)raw=typeof req.body==='string'?req.body:JSON.stringify(req.body);
   else for await(const c of req){raw+=c;if(raw.length>(fn==='stt'?3000000:30000))break}
   if(raw.length>(fn==='stt'?3000000:30000))return send(413,'{}');
   try{send(200,JSON.stringify(await routes[fn](JSON.parse(raw))))}
-  catch(e){console.error(e.message);send(500,JSON.stringify({error:fn==='token'?'Live gagal: '+String(e.message).slice(0,200):'AI lagi bermasalah, coba lagi.'}))}
+  catch(e){console.error(e.message);const status=[408,429,500,502,503,504].includes(e.status)?e.status:500;send(status,JSON.stringify({error:fn==='token'?'Live gagal: '+String(e.message).slice(0,200):String(e.message||'AI lagi bermasalah').slice(0,240)}))}
 }
 module.exports=handler;
 if(require.main===module)http.createServer(handler).listen(process.env.PORT||3000,()=>console.log('jalan'));
