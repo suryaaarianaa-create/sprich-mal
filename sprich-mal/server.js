@@ -119,9 +119,10 @@ const routes={
     return r;
   },
   async stt({audio,mime}={}){
-    if(typeof audio!=='string'||audio.length<100)throw Object.assign(new Error('Rekaman audio kosong atau tidak valid.'),{status:400});
+    if(typeof audio!=='string'||audio.length<100||audio.length>2800000||!/^[A-Za-z0-9+/]+={0,2}$/.test(audio))throw Object.assign(new Error('Rekaman audio kosong atau format Base64 tidak valid.'),{status:400});
+    const safeMime=typeof mime==='string'&&/^audio\\/(webm|ogg|wav|mpeg|mp4|mp3)(;|$)/i.test(mime)?mime.split(';')[0]:'audio/webm';
     return json('Tulis persis ucapan bahasa Jerman di rekaman ini, jangan diperbaiki. Kalau tidak ada ucapan, kosongkan. JSON: {"text":"..."}',
-      [{role:'user',parts:[{inlineData:{mimeType:String(mime).split(';')[0],data:String(audio)}}]}]);
+      [{role:'user',parts:[{inlineData:{mimeType:safeMime,data:audio}}]}]);
   },
   async token({level,mood,topic,review,slow,mission,voice,recent}={}){
     if(!KEY)throw new Error('GEMINI_API_KEY belum diatur di Vercel');
@@ -139,11 +140,12 @@ const routes={
     return {token:j.name,model};
   },
   async examiner({part,prompt,history,text}={}) {
-    if(typeof prompt!=='string'||!prompt.trim())throw Object.assign(new Error('Instruksi ujian lisan belum tersedia.'),{status:400});
     const stage=String(part||'Teil 1').slice(0,20);
+    const stageFallback=stage.includes('2')?'Höre die Präsentation des Kandidaten, gib kurzes Feedback und stelle eine passende Rückfrage auf Deutsch B1.':stage.includes('3')?'Gib eine kurze Mini-Präsentation und bitte den Kandidaten um Feedback und eine Frage.':'Plane gemeinsam mit dem Kandidaten eine Alltagssituation, mache Vorschläge und frage nach seiner Meinung.';
+    const safePrompt=typeof prompt==='string'&&prompt.trim()?prompt.slice(0,1200):stageFallback;
     const transcript=Array.isArray(history)?history.slice(-10).map(x=>(x.role==='ai'?'Prüfer':'Teilnehmer')+': '+String(x.text).slice(0,500)).join('\n'):'';
     const candidate=String(text||'').slice(0,1500);
-    const system='Du bist Gesprächspartner und Prüfer für die mündliche Goethe-Zertifikat-B1-Prüfung. Phase: '+stage+'. Aufgabe: '+String(prompt).slice(0,1200)+'. Gespräch bisher: '+transcript+'. Ucapan peserta terbaru: '+candidate+'. Balas sebagai partner ujian yang aktif. Für Teil 1: reagiere auf Vorschläge, mache eigene Vorschläge und frage nach der Meinung. Für Teil 2: höre die Präsentation, gib kurzes Feedback und stelle eine passende Rückfrage. Für Teil 3: gib zuerst eine kurze Mini-Präsentation, bitte um Feedback und eine Frage, danach reagiere. Wenn noch kein Kandidatentext vorliegt, gib score 0 und feedback leer. Wenn Kandidatentext vorliegt, bewerte nur dessen B1-Leistung (Aufgabenerfüllung, Verständlichkeit, Wortschatz, Grammatik) mit score 1 bis 10. Antworte 1-3 Sätze auf Deutsch B1 als Partner. Gib eine kurze Korrektur auf Indonesisch. Antworte als JSON mit reply, feedback, score, good und fix.';
+    const system='Du bist Gesprächspartner und Prüfer für die mündliche Goethe-Zertifikat-B1-Prüfung. Phase: '+stage+'. Aufgabe: '+safePrompt+'. Gespräch bisher: '+transcript+'. Ucapan peserta terbaru: '+candidate+'. Balas sebagai partner ujian yang aktif. Für Teil 1: reagiere auf Vorschläge, mache eigene Vorschläge und frage nach der Meinung. Für Teil 2: höre die Präsentation, gib kurzes Feedback und stelle eine passende Rückfrage. Für Teil 3: gib zuerst eine kurze Mini-Präsentation, bitte um Feedback und eine Frage, danach reagiere. Wenn noch kein Kandidatentext vorliegt, gib score 0 und feedback leer. Wenn Kandidatentext vorliegt, bewerte nur dessen B1-Leistung (Aufgabenerfüllung, Verständlichkeit, Wortschatz, Grammatik) mit score 1 bis 10. Antworte 1-3 Sätze auf Deutsch B1 als Partner. Gib eine kurze Korrektur auf Indonesisch. Antworte als JSON mit reply, feedback, score, good und fix.';
     const r=await json(system,[{role:'user',parts:[{text:'Lanjutkan simulasi ujian lisan sekarang.'}]}]);
     r.reply=String(r.reply||'');r.feedback=String(r.feedback||'');r.score=Math.max(0,Math.min(10,Number(r.score)||0));
     r.good=Array.isArray(r.good)?r.good.filter(Boolean):[].concat(r.good||[]).filter(Boolean);
@@ -173,7 +175,9 @@ const routes={
     let p;
     try{p=await gemini(TTS,ttsBody)}
     catch(error){const fallback=process.env.TTS_FALLBACK_MODEL;if(!fallback||fallback===TTS)throw error;p=await gemini(fallback,ttsBody)}
-    const d=p.find(x=>x.inlineData).inlineData;
+    const audioPart=p.find(x=>x&&x.inlineData&&x.inlineData.data);
+    if(!audioPart)throw new Error('Model suara tidak mengembalikan data audio. Coba lagi atau periksa model TTS.');
+    const d=audioPart.inlineData;
     let buf=Buffer.from(d.data,'base64');
     if(buf.subarray(0,4).toString()!=='RIFF')buf=wav(buf,Number(/rate=(\d+)/.exec(d.mimeType)?.[1]||24000));
     return {audio:buf.toString('base64')};
