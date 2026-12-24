@@ -163,8 +163,8 @@ nav [aria-current=true] span{filter:drop-shadow(0 0 8px rgba(156,128,255,.8))}
 
 /* Floating Dynamic Island navigation dock */
 nav{position:relative;display:flex;justify-content:center;align-items:center;flex:none;margin:0 -26px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(7,9,23,.38));border:0;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:5}
-.nav-island{position:relative;isolation:isolate;width:min(100%,470px);min-height:66px;padding:6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border:1px solid rgba(196,190,255,.22);border-radius:25px;background:rgba(18,21,43,.82);box-shadow:0 16px 48px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.1),0 0 32px rgba(120,95,255,.12);backdrop-filter:blur(28px) saturate(155%);-webkit-backdrop-filter:blur(28px) saturate(155%);touch-action:pan-y}
-.nav-indicator{position:absolute;z-index:-1;left:6px;top:6px;bottom:6px;width:calc((100% - 20px)/3);border-radius:19px;background:linear-gradient(125deg,rgba(132,103,255,.38),rgba(48,207,190,.2));border:1px solid rgba(166,151,255,.35);box-shadow:0 5px 20px rgba(112,88,255,.2),inset 0 1px rgba(255,255,255,.12);transition:transform .42s cubic-bezier(.2,.85,.2,1)}
+.nav-island{position:relative;isolation:isolate;width:min(100%,470px);min-height:66px;padding:6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;border:1px solid rgba(196,190,255,.22);border-radius:25px;background:rgba(18,21,43,.82);box-shadow:0 16px 48px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.1),0 0 32px rgba(120,95,255,.12);backdrop-filter:blur(28px) saturate(155%);-webkit-backdrop-filter:blur(28px) saturate(155%);touch-action:pan-y}
+.nav-indicator{position:absolute;z-index:-1;left:6px;top:6px;bottom:6px;width:calc((100% - 20px)/4);border-radius:19px;background:linear-gradient(125deg,rgba(132,103,255,.38),rgba(48,207,190,.2));border:1px solid rgba(166,151,255,.35);box-shadow:0 5px 20px rgba(112,88,255,.2),inset 0 1px rgba(255,255,255,.12);transition:transform .42s cubic-bezier(.2,.85,.2,1)}
 .nav-island button{min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 7px;border:0;border-radius:18px;background:transparent;color:#a8aecb;box-shadow:none;font-size:.75rem;font-weight:750;white-space:nowrap;transition:color .25s,transform .25s}
 .nav-island button span{font-size:1.18rem;line-height:1;transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .25s}
 .nav-island button b{font-size:.73rem;overflow:hidden;text-overflow:ellipsis}
@@ -224,6 +224,7 @@ nav{position:relative;display:flex;justify-content:center;align-items:center;fle
 <div id="examnextrow" style="margin-top:10px" hidden><button id="examnext" class="primary" style="width:100%">Lanjut →</button></div>
 </div>
 </section>
+<section id="t-wortschatz" class="tab"><h2>📚 Wortschatz B1</h2><p class="hint">Kosakata penting level B1 berdasarkan tema kehidupan sehari-hari dan ujian Goethe.</p><div id="b1vocab-root"></div></section>
 <section id="t-lain" class="tab"><h2>Lainnya</h2>
 <div class="card"><b>⏱️ Pomodoro</b><p class="hint">Lena yang ngitung dan ngingetin pakai suara.</p><div class="row"><select id="pf" aria-label="Fokus"><option value="15">Fokus 15 menit</option><option value="25" selected>Fokus 25 menit</option><option value="45">Fokus 45 menit</option></select><select id="pb" aria-label="Istirahat"><option value="5" selected>Istirahat 5 menit</option><option value="10">Istirahat 10 menit</option></select></div><button id="pgo" style="width:100%;margin-top:10px">▶ Mulai Pomodoro</button><div id="pstate" style="margin-top:8px"></div></div>
 <div class="card"><b>🎙️ Suara</b><div class="row" style="margin-top:10px"><select id="voice" aria-label="Suara Lena"><option value="">Otomatis (ikut mode)</option><option>Kore</option><option>Aoede</option><option>Leda</option><option>Zephyr</option><option>Puck</option><option>Charon</option><option>Sulafat</option><option>Gacrux</option></select><button id="slow" aria-pressed="false">🐢 Bicara pelan: mati</button></div></div>
@@ -232,7 +233,7 @@ nav{position:relative;display:flex;justify-content:center;align-items:center;fle
 </section>
 </div>
 <div id="err" hidden></div>
-<nav aria-label="Navigasi utama"><div class="nav-island"><i class="nav-indicator" aria-hidden="true"></i><button data-tab="chat" aria-current="true"><span>💬</span><b>Ngobrol</b></button><button data-tab="prufung"><span>🏅</span><b>B1 Prüfung</b></button><button data-tab="lain"><span>⚙️</span><b>Lainnya</b></button></div></nav>
+<nav aria-label="Navigasi utama"><div class="nav-island"><i class="nav-indicator" aria-hidden="true"></i><button data-tab="chat" aria-current="true"><span>💬</span><b>Ngobrol</b></button><button data-tab="prufung"><span>🏅</span><b>B1 Prüfung</b></button><button data-tab="wortschatz"><span>📚</span><b>Wortschatz</b></button><button data-tab="lain"><span>⚙️</span><b>Lainnya</b></button></div></nav>
 </main>
 <script>
 let stash=null,modeM=false;
@@ -467,7 +468,7 @@ $('pgo').onclick=()=>{
 show();streak();
 new MutationObserver(()=>$('chat').lastChild?.scrollIntoView({block:'nearest'})).observe($('chat'),{childList:true});
 
-function go(t){const app=document.querySelector('.app');if(!app||!['chat','prufung','lain'].includes(t))return;const tabs=[...document.querySelectorAll('.nav-island button[data-tab]')],index=tabs.findIndex(b=>b.dataset.tab===t),current=tabs.findIndex(b=>b.getAttribute('aria-current')==='true');if(app.dataset.tab===t)return;const next=document.getElementById('t-'+t);if(next)next.style.setProperty('--tab-shift',(index>=current?1:-1)*18+'px');app.dataset.tab=t;document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));tabs.forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'true':'false'));const indicator=document.querySelector('.nav-indicator');if(indicator&&index>=0)indicator.style.transform='translateX('+index*100+'%)'}
+function go(t){const app=document.querySelector('.app');if(!app||!['chat','prufung','wortschatz','lain'].includes(t))return;const tabs=[...document.querySelectorAll('.nav-island button[data-tab]')],index=tabs.findIndex(b=>b.dataset.tab===t),current=tabs.findIndex(b=>b.getAttribute('aria-current')==='true');if(app.dataset.tab===t)return;const next=document.getElementById('t-'+t);if(next)next.style.setProperty('--tab-shift',(index>=current?1:-1)*18+'px');app.dataset.tab=t;document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));tabs.forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'true':'false'));const indicator=document.querySelector('.nav-indicator');if(indicator&&index>=0)indicator.style.transform='translateX('+index*100+'%)'}
 /* Click delegation is registered near the start of the script. */
 (()=>{const dock=document.querySelector('.nav-island');let startX=0,startY=0;if(!dock)return;dock.addEventListener('touchstart',e=>{startX=e.changedTouches[0].clientX;startY=e.changedTouches[0].clientY},{passive:true});dock.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;if(Math.abs(dx)<42||Math.abs(dx)<Math.abs(dy))return;const tabs=[...document.querySelectorAll('nav button')],active=tabs.findIndex(b=>b.getAttribute('aria-current')==='true'),next=Math.max(0,Math.min(tabs.length-1,active+(dx<0?1:-1)));if(next!==active)go(tabs[next].dataset.tab)},{passive:true})})();
 
@@ -533,4 +534,5 @@ $('hcheck').onclick=async()=>{const o=$('hres');o.hidden=false;o.textContent='Me
 </script>
 <script src="/b1-exam-data.js"></script>
 <script src="/b1-exam-engine.js"></script>
+<script src="/b1-vocab.js"></script>
 </html>
