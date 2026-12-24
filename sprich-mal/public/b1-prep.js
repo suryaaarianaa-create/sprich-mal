@@ -102,10 +102,11 @@ if(typeof originalFinish==='function')window.examFinish=function(){
  data.history.unshift({date:new Date().toISOString(),label:'Latihan '+module,scores:{[module]:average},average,weaknesses:weak});
  data.history=data.history.slice(0,20);write(data);render();
 };
+// Mount the controls before attaching listeners; otherwise these buttons do not exist yet.
+mountUI();render();
 $('prepFullStart')?.addEventListener('click',startFull);
 $('prepDashboardToggle')?.addEventListener('click',()=>{$('prepDashboard').hidden=!$('prepDashboard').hidden;render()});
 document.querySelectorAll('#exammodules [data-exam]').forEach(b=>b.addEventListener('click',()=>{if(fullRun){fullRun=null;stopClock()}}));
 $('examback')?.addEventListener('click',()=>{if(fullRun){fullRun=null;stopClock();render()}});
-mountUI();render();
 window.B1Prep={render,read,startFull,stop:()=>{fullRun=null;stopClock()}};
 })();
