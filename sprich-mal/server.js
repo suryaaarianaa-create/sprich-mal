@@ -120,7 +120,7 @@ const routes={
   },
   async stt({audio,mime}={}){
     if(typeof audio!=='string'||audio.length<100||audio.length>2800000||!/^[A-Za-z0-9+/]+={0,2}$/.test(audio))throw Object.assign(new Error('Rekaman audio kosong atau format Base64 tidak valid.'),{status:400});
-    const safeMime=typeof mime==='string'&&/^audio\\/(webm|ogg|wav|mpeg|mp4|mp3)(;|$)/i.test(mime)?mime.split(';')[0]:'audio/webm';
+    const safeMime=typeof mime==='string'&&/^audio\/(webm|ogg|wav|mpeg|mp4|mp3)(;|$)/i.test(mime)?mime.split(';')[0]:'audio/webm';
     return json('Tulis persis ucapan bahasa Jerman di rekaman ini, jangan diperbaiki. Kalau tidak ada ucapan, kosongkan. JSON: {"text":"..."}',
       [{role:'user',parts:[{inlineData:{mimeType:safeMime,data:audio}}]}]);
   },
