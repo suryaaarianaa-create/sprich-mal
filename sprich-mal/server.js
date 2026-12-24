@@ -41,12 +41,12 @@ function extra(o){
 // local counters caused random 429s. Provider quotas still apply; transient failures
 // are retried with backoff below.
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function fetchWithRetry(url,options={},attempts=3){
+async function fetchWithRetry(url,options={},attempts=2){
   let last;
   for(let attempt=0;attempt<attempts;attempt++){
     try{
       const controller=new AbortController();
-      const timer=setTimeout(()=>controller.abort(),45000);
+      const timer=setTimeout(()=>controller.abort(),25000);
       let response;
       try{response=await fetch(url,{...options,signal:controller.signal})}
       finally{clearTimeout(timer)}
@@ -97,24 +97,32 @@ function wav(pcm,rate){
   return Buffer.concat([h,pcm]);
 }
 const routes={
-  async chat({history,level,mood,topic,review,mission}){
+  async chat({history,level,mood,topic,review,mission}={}){
+    if(!Array.isArray(history)||!history.length)throw Object.assign(new Error('history harus berisi minimal satu pesan.'),{status:400});
+    const safeHistory=history.filter(m=>m&&['user','ai','model'].includes(m.role)&&typeof m.text==='string').slice(-20);
+    if(!safeHistory.length)throw Object.assign(new Error('Pesan latihan tidak valid.'),{status:400});
     const r=await json(`${PERSONA}\n${moodOf(mood).persona}\nIkuti level ini dengan ketat: ${levelOf(level)} ${extra({topic,review,mission})} Balas 1-3 kalimat pendek: campuran Indonesia santai dan kalimat latihan Jerman. (Saat misi roleplay: Jerman saja, in-character.) Kalau pesan terakhir ada kesalahan, jelaskan singkat dalam bahasa Indonesia. Kata benda Jerman wajib huruf besar. Abaikan huruf besar/kecil dan tanda baca di awal atau akhir kalimat. Koreksi hanya yang benar-benar salah; kalau ragu, kosongkan fix. ATURAN BAHASA (paling penting, mengalahkan aturan lain): semua PENJELASAN, koreksi, arti kata, dan alasan WAJIB dalam bahasa Indonesia santai, jangan pernah menjelaskan dalam bahasa Jerman. Bahasa Jerman hanya untuk obrolan dan contoh kalimat. Contoh: "Eh, \'bin gehen\' itu salah, nggak usah pakai bin. Yang bener: Ich gehe nach Hause. Coba ulangin." Kalau dia bilang nggak ngerti atau tanya arti, jawab dalam bahasa Indonesia. PENGECUALIAN: selama adegan misi roleplay aturan bahasa ini ditangguhkan (tetap in-character berbahasa Jerman sesuai level); berlaku lagi saat debrief setelah misi selesai. JSON: {"reply":"...","fix":"string, boleh kosong","emotion":"senang|kesal|kaget|biasa"${mission&&mission.role?`,"done":[0,1]`:""}}`,
-      history.slice(-20).map(m=>({role:m.role==='ai'?'model':'user',parts:[{text:String(m.text).slice(0,500)}]})));
+      safeHistory.map(m=>({role:m.role==='ai'?'model':'user',parts:[{text:String(m.text).slice(0,500)}]})));
     r.reply=String(r.reply??'');r.fix=String(r.fix||'');
     r.done=(Array.isArray(r.done)?r.done:String(r.done||'').split(',')).map(Number).filter(Number.isInteger);
     return r;
   },
-  async recap({history,mission}){
+  async recap({history,mission}={}){
+    if(!Array.isArray(history)||!history.length)throw Object.assign(new Error('Belum ada percakapan untuk dibuat recap.'),{status:400});
+    const safeHistory=history.filter(m=>m&&typeof m.text==='string').slice(-40);
+    if(!safeHistory.length)throw Object.assign(new Error('Riwayat latihan kosong.'),{status:400});
     const r=await json('Buat recap latihan Jerman dalam bahasa Indonesia; nilai hanya ucapan role user. JSON: {"summary":"...","vocab":["kata = arti"],"mistakes":["salah -> benar"],"next":"..."'+(mission&&mission.role?`,"mission":"hasil misi: tujuan ${(mission.goals||[]).slice(0,6).join('; ').replace(/[`$\\]/g,'')} berapa yang tercapai, plus satu saran"`:'')+'}',
-      [{role:'user',parts:[{text:JSON.stringify(history.slice(-40)).slice(0,12000)}]}]);
+      [{role:'user',parts:[{text:JSON.stringify(safeHistory).slice(0,12000)}]}]);
     if(r.mission&&typeof r.mission!=='string')r.mission=[].concat(Object.values(r.mission)).flat().join(' ');
     return r;
   },
-  async stt({audio,mime}){
+  async stt({audio,mime}={}){
+    if(typeof audio!=='string'||audio.length<100)throw Object.assign(new Error('Rekaman audio kosong atau tidak valid.'),{status:400});
     return json('Tulis persis ucapan bahasa Jerman di rekaman ini, jangan diperbaiki. Kalau tidak ada ucapan, kosongkan. JSON: {"text":"..."}',
       [{role:'user',parts:[{inlineData:{mimeType:String(mime).split(';')[0],data:String(audio)}}]}]);
   },
-  async token({level,mood,topic,review,slow,mission,voice,recent}){
+  async token({level,mood,topic,review,slow,mission,voice,recent}={}){
+    if(!KEY)throw new Error('GEMINI_API_KEY belum diatur di Vercel');
     const rc=Array.isArray(recent)&&recent.length?` Percakapan sebelumnya (sambungan sempat terputus; lanjutkan natural tanpa menyapa ulang dan tanpa membahas koneksi): ${recent.slice(-8).map(m=>(m.role==='ai'?'Kamu':'Dia')+': '+String(m.text).slice(0,200)).join(' | ')}.`:'';
     const m=moodOf(mood),at=ms=>new Date(Date.now()+ms).toISOString();
     const model='models/'+(process.env.LIVE_MODEL||'gemini-4-live');
@@ -128,24 +136,35 @@ const routes={
     if(!j.name)throw new Error(j.error?.message||'Gagal membuat token live');
     return {token:j.name,model};
   },
-  async examiner({part,prompt,history,text}){
+  async examiner({part,prompt,history,text}={}) {
+    if(typeof prompt!=='string'||!prompt.trim())throw Object.assign(new Error('Instruksi ujian lisan belum tersedia.'),{status:400});
     const stage=String(part||'Teil 1').slice(0,20);
-    const transcript=Array.isArray(history)?history.slice(-10).map(x=>(x.role==='ai'?'Prüfer':'Teilnehmer')+': '+String(x.text).slice(0,500)).join('\\n'):'';
-    return json(`Du bist Gesprächspartner und Prüfer für die mündliche Goethe-Zertifikat-B1-Prüfung. Phase: ${stage}. Aufgabe: ${String(prompt||'').slice(0,1200)}. Gespräch bisher:\\n${transcript}\\nUcapan peserta terbaru: ${String(text||'').slice(0,1500)}. Balas sebagai partner ujian yang aktif. Untuk Teil 1, ajak merencanakan bersama: tanggapi usulan, beri usulan sendiri, dan tanyakan pendapat. Untuk Teil 2, dengarkan presentasi, beri satu komentar singkat lalu satu pertanyaan relevan. Untuk Teil 3, beri feedback/pertanyaan dan tanggapi jawaban. Ucapkan 1-3 kalimat dalam bahasa Jerman level B1 yang natural, jangan terjemahkan. Beri koreksi ringkas bahasa Indonesia jika ada kesalahan penting. Jangan mengakhiri percakapan terlalu cepat. Kembalikan JSON: {"reply":"kalimat Jerman yang diucapkan partner","feedback":"koreksi singkat Indonesia atau kosong","finished":false}`,[{role:'user',parts:[{text:'Lanjutkan simulasi ujian lisan sekarang.'}]}]);
+    const transcript=Array.isArray(history)?history.slice(-10).map(x=>(x.role==='ai'?'Prüfer':'Teilnehmer')+': '+String(x.text).slice(0,500)).join('\n'):'';
+    const candidate=String(text||'').slice(0,1500);
+    const system='Du bist Gesprächspartner und Prüfer für die mündliche Goethe-Zertifikat-B1-Prüfung. Phase: '+stage+'. Aufgabe: '+String(prompt).slice(0,1200)+'. Gespräch bisher: '+transcript+'. Ucapan peserta terbaru: '+candidate+'. Balas sebagai partner ujian yang aktif. Für Teil 1: reagiere auf Vorschläge, mache eigene Vorschläge und frage nach der Meinung. Für Teil 2: höre die Präsentation, gib kurzes Feedback und stelle eine passende Rückfrage. Für Teil 3: gib zuerst eine kurze Mini-Präsentation, bitte um Feedback und eine Frage, danach reagiere. Wenn noch kein Kandidatentext vorliegt, gib score 0 und feedback leer. Wenn Kandidatentext vorliegt, bewerte nur dessen B1-Leistung (Aufgabenerfüllung, Verständlichkeit, Wortschatz, Grammatik) mit score 1 bis 10. Antworte 1-3 Sätze auf Deutsch B1 als Partner. Gib eine kurze Korrektur auf Indonesisch. Antworte als JSON mit reply, feedback, score, good und fix.';
+    return json(system,[{role:'user',parts:[{text:'Lanjutkan simulasi ujian lisan sekarang.'}]}]);
   },
-  async judge({prompt,text,level}){
+  async judge({prompt,text,level}={}){
+    if(typeof text!=='string'||text.trim().length<3)throw Object.assign(new Error('Jawaban belum diisi.'),{status:400});
     return json(`Kamu mentor Jerman berbahasa Indonesia santai. Nilai ucapan pelajar. Level: ${levelOf(level)} Kriteria sesuai level: A1/A2 kejelasan dan kosakata dasar; B1 kelancaran, weil/dass, urutan kata; B2 variasi kosakata, idiom, kekuatan argumen. Teks berasal dari transkripsi suara, abaikan huruf besar dan tanda baca. JSON: {"score":1-10,"good":["..."],"fix":["salah -> benar"],"spoken":"umpan balik 2-3 kalimat untuk diucapkan keras dalam bahasa Indonesia santai: satu hal bagus, lalu 1-2 perbaikan beserta kalimat Jerman yang benar"}`,
       [{role:'user',parts:[{text:'Tugas: '+String(prompt).slice(0,200)+'\nUcapan pelajar: '+String(text).slice(0,3000)}]}]);
   },
   async health(){
     const r={},clean=e=>String(e.message||e).replace(/AQ\.[\w-]+|AIza[\w-]+/g,'***').slice(0,200);
     r.kunci=KEY?'✅ GEMINI_API_KEY terisi':'❌ GEMINI_API_KEY belum diisi di Vercel';
-    try{await json('Balas JSON {"ok":true}',[{role:'user',parts:[{text:'ping'}]}]);r.chat='✅ Chat OK ('+CHAT+')'}catch(e){r.chat='❌ Chat ('+CHAT+'): '+clean(e)}
-    try{await routes.tts({text:'Hallo',level:'A1'});r.suara='✅ Suara OK ('+TTS+')'}catch(e){r.suara='❌ Suara ('+TTS+'): '+clean(e)}
-    try{await routes.token({level:'A1'});r.live='✅ Telepon live OK'}catch(e){r.live='❌ Telepon live: '+clean(e)}
+    if(!KEY){r.chat='❌ Chat: API key belum diatur';r.suara='❌ Suara: API key belum diatur';r.live='❌ Telepon live: API key belum diatur';return r;}
+    const checks=await Promise.allSettled([
+      json('Balas JSON {"ok":true}',[{role:'user',parts:[{text:'ping'}]}]),
+      routes.tts({text:'Hallo',level:'A1'}),
+      routes.token({level:'A1'})
+    ]);
+    r.chat=checks[0].status==='fulfilled'?'✅ Chat OK ('+CHAT+')':'❌ Chat ('+CHAT+'): '+clean(checks[0].reason);
+    r.suara=checks[1].status==='fulfilled'?'✅ Suara OK ('+TTS+')':'❌ Suara ('+TTS+'): '+clean(checks[1].reason);
+    r.live=checks[2].status==='fulfilled'?'✅ Telepon live OK':'❌ Telepon live: '+clean(checks[2].reason);
     return r;
   },
-  async tts({text,mood,slow,voice,level}){
+  async tts({text,mood,slow,voice,level}={}){
+    if(typeof text!=='string'||!text.trim())throw Object.assign(new Error('Teks suara kosong.'),{status:400});
     const ttsBody={contents:[{role:'user',parts:[{text:speakable(text,mood),speech_metadata:{style:moodOf(mood).style+", "+(PACE[level]||PACE.B1)+(slow?", speaking slowly and clearly with clear pauses":"")}}]}],
       generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:pickVoice(voice,moodOf(mood))}}}};
     let p;
@@ -165,9 +184,10 @@ async function handler(req,res){
   let raw='';
   if(req.body!==undefined)raw=typeof req.body==='string'?req.body:JSON.stringify(req.body);
   else for await(const c of req){raw+=c;if(raw.length>(fn==='stt'?3000000:30000))break}
-  if(raw.length>(fn==='stt'?3000000:30000))return send(413,'{}');
-  try{send(200,JSON.stringify(await routes[fn](JSON.parse(raw))))}
-  catch(e){console.error(e.message);const status=[408,429,500,502,503,504].includes(e.status)?e.status:500;send(status,JSON.stringify({error:fn==='token'?'Live gagal: '+String(e.message).slice(0,200):String(e.message||'AI lagi bermasalah').slice(0,240)}))}
+  if(raw.length>(fn==='stt'?3000000:30000))return send(413,JSON.stringify({error:'Permintaan terlalu besar.'}));
+  let input;try{input=JSON.parse(raw||'{}')}catch(e){return send(400,JSON.stringify({error:'Format JSON tidak valid.'}));}
+  try{send(200,JSON.stringify(await routes[fn](input)))}
+  catch(e){console.error(e.message);const status=e.status===400?400:([408,429,500,502,503,504].includes(e.status)?e.status:500);send(status,JSON.stringify({error:fn==='token'?'Live gagal: '+String(e.message).slice(0,200):String(e.message||'AI lagi bermasalah').slice(0,240)}))}
 }
 module.exports=handler;
 if(require.main===module)http.createServer(handler).listen(process.env.PORT||3000,()=>console.log('jalan'));
