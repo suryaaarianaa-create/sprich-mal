@@ -69,7 +69,7 @@ const raw=[
 ['Gesellschaft & Beziehungen','zustimmen','—','setuju','Ich stimme deinem Vorschlag zu.'],
 ['Gesellschaft & Beziehungen','ablehnen','—','menolak','Sie hat das Angebot höflich abgelehnt.'],
 ['Gesellschaft & Beziehungen','sich beschweren über (+ Akk.)','—','mengeluh tentang','Der Kunde beschwert sich über den Service.'],
-['Gesellschaft & Beziehungen','der Vorschlag','die Vorschläge','usulan','Ich finde deinen Vorschlag sehr interessant.']
+['Gesellschaft & Beziehungen','der Vorschlag','die Vorschläge','usulan','Ich finde deinen Vorschlag sehr interessant.'],
 ['Präsentation & Prüfung','Zuerst möchte ich über … sprechen.','—','Pertama saya ingin berbicara tentang …','Zuerst möchte ich über das Thema Umwelt sprechen.'],
 ['Präsentation & Prüfung','In meiner Präsentation geht es um …','—','Presentasi saya membahas tentang …','In meiner Präsentation geht es um gesunde Ernährung.'],
 ['Präsentation & Prüfung','Das Thema meiner Präsentation ist …','—','Tema presentasi saya adalah …','Das Thema meiner Präsentation ist „Arbeiten im Homeoffice“.'],
