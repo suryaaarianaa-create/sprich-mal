@@ -57,3 +57,112 @@ nav{position:relative;display:flex;justify-content:center;align-items:center;fle
 @media(max-width:380px){.app{padding-left:10px;padding-right:10px}nav{margin:0 -10px;padding-left:10px;padding-right:10px}.nav-island button{flex-direction:column;gap:3px}.nav-island button b{font-size:.59rem}.vocab-stats{gap:6px}.vocab-stats>div{padding:9px 5px}.vocab-topic-recap{grid-template-columns:1fr}.actions{gap:6px}.actions button{padding:9px 7px;font-size:.74rem}}
 @media(max-height:700px) and (min-width:701px){.app{padding-top:12px}header{padding-bottom:10px}.stage{height:130px;min-height:130px}.app:not([data-tab=chat]) .stage{height:60px;min-height:60px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* ── Lena character refresh: rounded-square mascot, never a circular orb ── */
+.stage{
+  min-height:190px;
+  background:
+    radial-gradient(ellipse 300px 170px at 50% 42%,rgba(112,83,255,.13),transparent 72%),
+    linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.008)),
+    var(--surface);
+}
+.stage::before{
+  width:190px;height:130px;border-radius:42px;
+  background:#765cff;opacity:.12;filter:blur(58px);
+  transform:translateY(7px);
+}
+#face{
+  width:88px;height:88px;flex:none;
+  border:1px solid rgba(213,205,255,.44);
+  border-radius:27px;
+  margin:0 0 2px;
+  background:linear-gradient(145deg,#896cff 0%,#6748e8 58%,#5033c7 100%);
+  box-shadow:
+    0 15px 34px rgba(79,53,194,.34),
+    0 0 0 7px rgba(139,124,255,.075),
+    inset 0 1px 1px rgba(255,255,255,.36),
+    inset 0 -9px 18px rgba(42,25,117,.16);
+  animation:lena-float 4.6s ease-in-out infinite;
+  transform-origin:50% 65%;
+  overflow:visible;
+}
+#face::before{
+  content:"";position:absolute;display:block;
+  width:48px;height:39px;left:50%;top:50%;
+  transform:translate(-50%,-48%);
+  border:0;border-radius:15px 15px 14px 14px;
+  background:linear-gradient(180deg,#fff 0%,#f3f0ff 100%);
+  box-shadow:0 3px 9px rgba(39,23,104,.15),inset 0 1px 0 #fff;
+  pointer-events:none;
+}
+#face::after{
+  content:"";position:absolute;display:block;
+  width:7px;height:7px;right:13px;top:12px;
+  inset:auto 13px auto auto;
+  border:0;border-radius:3px;
+  background:rgba(255,255,255,.68);
+  box-shadow:-58px 47px 0 -2px rgba(255,255,255,.5);
+  animation:lena-spark 3.6s ease-in-out infinite;
+}
+#face>*{display:block;position:absolute;z-index:1;pointer-events:none}
+#face .brow{display:none}
+#face .eye{
+  top:36px;left:31px;width:5px;height:7px;
+  border:0;border-radius:50%;
+  background:#6748d8;
+  box-shadow:21px 0 0 #6748d8;
+  transform-origin:center;
+  animation:lena-blink 5.2s infinite;
+}
+#face #mouth{
+  left:50%;top:48px;width:12px;height:5px;
+  margin-left:-6px;
+  border:0;border-radius:2px 2px 8px 8px;
+  background:#7656df;
+  box-shadow:none;
+  transition:height .09s ease,border-radius .15s ease,transform .15s ease;
+}
+#face .cheek{
+  top:46px;left:25px;width:5px;height:3px;
+  border:0;border-radius:50%;
+  background:rgba(236,126,174,.42);
+}
+#face .cheek.r{left:auto;right:25px}
+#face .ear,#face .tuft{display:none}
+#face.talk{
+  animation:lena-speak 1.05s ease-in-out infinite;
+  box-shadow:0 17px 38px rgba(91,65,220,.42),0 0 0 9px rgba(139,124,255,.10),0 0 46px rgba(139,124,255,.25),inset 0 1px 1px rgba(255,255,255,.4);
+}
+#face.talk::before{animation:lena-face-talk 1.05s ease-in-out infinite}
+#face.talk #mouth{
+  min-height:5px;
+  border-radius:5px 5px 9px 9px;
+  background:#6846d6;
+  transform:scaleX(1.18);
+}
+#face.think{animation:lena-think 1.9s ease-in-out infinite;filter:saturate(.88)}
+#face.think::after{animation:lena-think-spark .8s ease-in-out infinite}
+#face.think .eye{height:4px;transform:translateY(1px)}
+#face.think #mouth{width:8px;height:4px;border-radius:8px;margin-left:-4px}
+#state{
+  padding:5px 11px;border:1px solid var(--line);
+  border-radius:999px;background:rgba(255,255,255,.025);
+  color:#b8b2ce;font-size:.69rem;letter-spacing:.035em;
+}
+.app:not([data-tab=chat]) #face{width:42px;height:42px;border-radius:14px;animation:none}
+.app:not([data-tab=chat]) #face::before{width:23px;height:19px;border-radius:7px}
+.app:not([data-tab=chat]) #face::after{width:3px;height:3px;right:6px;top:6px;box-shadow:none}
+.app:not([data-tab=chat]) #face .eye{top:17px;left:14px;width:2.5px;height:3.5px;box-shadow:10px 0 0 #6748d8}
+.app:not([data-tab=chat]) #face #mouth{top:23px;width:6px;height:2.5px;margin-left:-3px}
+.app:not([data-tab=chat]) #face .cheek{top:22px;left:11px;width:3px;height:2px}
+.app:not([data-tab=chat]) #face .cheek.r{left:auto;right:11px}
+@keyframes lena-float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1deg)}}
+@keyframes lena-speak{0%,100%{transform:translateY(0) scale(1) rotate(-1deg)}50%{transform:translateY(-3px) scale(1.055) rotate(1deg)}}
+@keyframes lena-face-talk{0%,100%{transform:translate(-50%,-48%) scaleY(1)}50%{transform:translate(-50%,-48%) scaleY(1.07)}}
+@keyframes lena-think{0%,100%{transform:translate(0,0) rotate(-1deg)}35%{transform:translate(2px,-3px) rotate(2deg)}70%{transform:translate(-2px,-1px) rotate(-2deg)}}
+@keyframes lena-blink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.12)}}
+@keyframes lena-spark{0%,100%{opacity:.45;transform:scale(.8) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(35deg)}}
+@keyframes lena-think-spark{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
+@media(max-width:700px){.stage{min-height:174px}}
+@media(prefers-reduced-motion:reduce){#face,#face::after,#face::before,#face .eye{animation:none!important}}
