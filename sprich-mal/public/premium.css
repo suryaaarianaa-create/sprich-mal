@@ -734,3 +734,69 @@ nav{
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* ── Accent refresh: emerald/teal replaces violet throughout light UI ── */
+:root{
+  --accent:#138675;
+  --accent-soft:rgba(19,134,117,.10);
+}
+body{
+  background:
+    radial-gradient(900px 500px at 50% -24%,rgba(36,160,139,.075),transparent 68%),
+    radial-gradient(600px 400px at 100% 70%,rgba(255,171,157,.07),transparent 72%),
+    #f6f7fb!important;
+}
+body::before{background:radial-gradient(700px 480px at 88% 18%,rgba(36,160,139,.035),transparent 72%)!important}
+button:hover:not(:disabled){background-color:#eff8f5!important;border-color:rgba(19,134,117,.28)!important}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid rgba(19,134,117,.68)!important;
+}
+.primary,#live,#mstart,#pgo,#end,#send{
+  background:linear-gradient(135deg,#1b9b86,#117968)!important;
+  box-shadow:0 8px 22px rgba(19,134,117,.18)!important;
+}
+.primary:hover,#live:hover,#mstart:hover,#pgo:hover,#end:hover,#send:hover{
+  background:linear-gradient(135deg,#25aa94,#168875)!important;
+}
+#t-chat>.seg,#moods,#moodrow,.seg,.moods{
+  background:#edf3f1!important;
+}
+.seg [aria-pressed=true],.moods [aria-pressed=true]{
+  color:#117968!important;
+  box-shadow:0 2px 8px rgba(35,65,58,.07),inset 0 0 0 1px rgba(19,134,117,.17)!important;
+}
+#level{
+  border-color:rgba(19,134,117,.32)!important;
+  box-shadow:0 0 0 3px rgba(19,134,117,.045)!important;
+}
+select option:checked{color:#fff!important;background:#138675!important}
+#chat p.me,#mchat p.me{
+  color:#185d53!important;
+  background:linear-gradient(145deg,#eaf7f3,#f2faf7)!important;
+  border-color:rgba(19,134,117,.15)!important;
+}
+#chips button:hover{background:#eff8f5!important;color:#117968!important}
+#t-prufung .mcard:hover{
+  background:#f2f9f6!important;border-color:rgba(19,134,117,.30)!important;
+}
+.exam-part-nav button[aria-pressed=true]{
+  background:linear-gradient(135deg,#1b9b86,#117968)!important;
+}
+#examchoices button[aria-pressed=true]{
+  background:#eaf7f3!important;border-color:#8bc8ba!important;color:#185d53!important;
+}
+#card.flip{background:linear-gradient(135deg,#1b9b86,#117968)!important;color:#fff!important}
+.nav-island button[aria-pressed=true],.nav-island button.active{color:#117968!important}
+.nav-indicator{
+  background:linear-gradient(135deg,#eaf7f3,#f4faf8)!important;
+  border-color:rgba(19,134,117,.15)!important;
+}
+#topic:hover,#level:hover,select:hover{
+  border-color:rgba(19,134,117,.36)!important;
+  background-color:#fbfefd!important;
+}
+#topic:focus,#level:focus,select:focus{
+  border-color:rgba(19,134,117,.72)!important;
+  box-shadow:0 0 0 3px rgba(19,134,117,.11)!important;
+}
