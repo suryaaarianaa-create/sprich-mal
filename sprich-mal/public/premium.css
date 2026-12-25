@@ -485,3 +485,40 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){
   .stage #face,.stage #face .eye{animation:none!important}
 }
+
+
+/* Screenshot QA fixes: make the header mark match Lena and keep the dock inside viewport. */
+.brand-lena{
+  width:42px;height:42px;flex:none;display:grid;place-items:center;
+  border-radius:14px;
+  background:radial-gradient(circle,rgba(255,66,87,.13),rgba(255,66,87,0) 72%);
+  position:relative;
+}
+.brand-lena i{
+  position:relative;display:block;width:34px;height:23px;
+  border:2.5px solid #c94350;border-radius:999px;
+  background:linear-gradient(180deg,#fff 0%,#f8f7f8 100%);
+  box-shadow:0 4px 12px rgba(255,51,76,.2),0 0 0 3px rgba(255,79,96,.06);
+}
+.brand-lena i::before,.brand-lena i::after{
+  content:"";position:absolute;top:6px;width:4px;height:7px;
+  border-radius:50%;background:#34323d;
+}
+.brand-lena i::before{left:8px}
+.brand-lena i::after{right:8px}
+.brand-lena b{
+  position:absolute;left:50%;top:25px;width:4px;height:2px;
+  transform:translateX(-50%);border-radius:3px;background:#c94350;
+}
+.app{padding-bottom:10px}
+nav{
+  padding-bottom:calc(14px + env(safe-area-inset-bottom) + 4px);
+}
+.tab{scrollbar-color:rgba(255,255,255,.12) transparent}
+.tab::-webkit-scrollbar{width:5px}
+.tab::-webkit-scrollbar-track{background:transparent}
+.tab::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
+@media(max-width:700px){
+  .app{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  nav{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+}
