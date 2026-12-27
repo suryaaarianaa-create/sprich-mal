@@ -1,0 +1,601 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+:root{color-scheme:light;--bg:#ffffff;--surface:#ffffff;--surface-2:#f5f5f9;--surface-3:#ebebf3;--ink:#14141f;--sub:#5b5b6e;--muted:#74748a;--accent:#6a56f0;--accent-soft:rgba(106,86,240,.10);--line:rgba(20,20,45,.09);--line-strong:rgba(20,20,45,.16);--shadow:0 12px 34px rgba(40,30,90,.09);--radius:22px;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;min-height:100%;height:100%;background:var(--bg)}
+body{color:var(--ink);font:500 14px/1.55 "Plus Jakarta Sans",Inter,system-ui,sans-serif;overflow:hidden;background:radial-gradient(900px 520px at 50% -20%,rgba(106,86,240,.10),transparent 65%),var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(600px 420px at 88% 20%,rgba(106,86,240,.045),transparent 70%)}
+.app{position:relative;z-index:1;width:min(100%,1160px);height:100%;height:100dvh;margin:0 auto;padding:22px 30px 0;display:flex;flex-direction:column;min-height:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:2px 2px 18px;flex:none}.brand{display:flex;align-items:center;gap:12px;min-width:0}.brand img{width:42px;height:42px;border-radius:14px;box-shadow:0 0 0 1px var(--line)}
+h1{font-size:1.15rem;line-height:1.2;letter-spacing:-.045em;font-weight:800;margin:0}header small{display:block;color:var(--sub);font-size:.72rem;letter-spacing:.025em;margin-top:4px}
+h2{font-size:1.35rem;letter-spacing:-.045em;line-height:1.25;margin:2px 0 0}.hint{color:var(--sub);font-size:.84rem;line-height:1.7;margin:0 0 6px}
+button,input,select,textarea{font:inherit;color:var(--ink);max-width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;box-shadow:none;transition:background .2s var(--ease),border-color .2s var(--ease),transform .2s var(--ease),box-shadow .2s var(--ease)}
+button{cursor:pointer;font-weight:700;padding:10px 14px;-webkit-tap-highlight-color:transparent}button:hover{border-color:var(--line-strong);background:var(--surface-3)}button:active{transform:scale(.975)}button:disabled{opacity:.48;cursor:not-allowed;transform:none}
+input,select,textarea{padding:11px 13px;outline:none}input::placeholder,textarea::placeholder{color:var(--muted)}select{appearance:none;padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}#level{min-width:86px;border-radius:999px;padding:9px 32px 9px 14px;font-size:.8rem;font-weight:800;background-color:var(--surface)}
+.primary,#live,#mstart,#pgo,#end{background:var(--accent);color:#fff;border:1px solid transparent;box-shadow:0 8px 24px rgba(106,86,240,.19)}.primary:hover,#live:hover,#mstart:hover,#pgo:hover,#end:hover{background:#5a45e0;box-shadow:0 10px 30px rgba(106,86,240,.24)}
+.stage{position:relative;isolation:isolate;flex:none;height:clamp(150px,21vh,205px);min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;overflow:hidden;border:1px solid var(--line);border-radius:28px;background:linear-gradient(145deg,rgba(20,20,45,0.02),rgba(20,20,45,0.006)),var(--surface);box-shadow:inset 0 1px rgba(20,20,45,0.028),var(--shadow);transition:height .25s var(--ease),border-color .25s var(--ease),background .25s var(--ease)}
+.stage::before{content:"";position:absolute;width:250px;height:180px;border-radius:50%;background:var(--accent);opacity:.075;filter:blur(70px);z-index:-1}
+.app:not([data-tab=chat]) .stage{height:84px;min-height:84px;flex-direction:row;justify-content:flex-start;padding-left:22px}.app:not([data-tab=chat]) #face{width:42px;height:42px;margin:0;animation:none}.app:not([data-tab=chat]) #state{display:block}
+#pill{position:absolute;right:14px;top:13px;padding:5px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:.76rem;font-weight:800;font-variant-numeric:tabular-nums}#scene{position:absolute;right:22px;bottom:8px;font-size:4rem;opacity:.08;pointer-events:none}
+#face{position:relative;width:94px;height:94px;border-radius:50%;margin:0;border:1px solid rgba(106,86,240,.4);background:radial-gradient(circle at 34% 27%,#c4bbff 0%,#9585ff 20%,#6555d8 53%,#292044 100%);box-shadow:0 0 0 8px rgba(106,86,240,.055),0 0 42px rgba(106,86,240,.24),inset 0 2px 12px rgba(255,255,255,.28);animation:orb-breathe 4s ease-in-out infinite;transition:transform .3s var(--ease),box-shadow .3s var(--ease),filter .3s var(--ease)}
+#face::before,#face::after{content:"";position:absolute;inset:-12px;border:1px solid rgba(106,86,240,.18);border-radius:50%;pointer-events:none}#face::after{inset:-21px;border-color:rgba(106,86,240,.09);animation:orb-ring 5s linear infinite}#face>*{display:none}
+#face.talk{animation:orb-speaking 1.15s ease-in-out infinite;box-shadow:0 0 0 9px rgba(106,86,240,.09),0 0 62px rgba(106,86,240,.48),inset 0 2px 14px rgba(255,255,255,.35)}#face.talk::before{border-color:rgba(106,86,240,.55);animation:orb-wave 1.15s ease-out infinite}#face.talk::after{border-color:rgba(106,86,240,.26);animation:orb-wave 1.15s .3s ease-out infinite}
+#face.think{animation:orb-breathe 1.3s ease-in-out infinite;filter:saturate(.8)}#face.think::after{border:2px solid transparent;border-top-color:var(--accent);border-right-color:rgba(106,86,240,.25);animation:orb-spin 1s linear infinite}
+#state{font-size:.7rem;color:var(--sub);font-weight:700;letter-spacing:.045em}
+@keyframes orb-breathe{0%,100%{transform:scale(.98);box-shadow:0 0 0 8px rgba(106,86,240,.05),0 0 35px rgba(106,86,240,.18),inset 0 2px 12px rgba(255,255,255,.28)}50%{transform:scale(1.035);box-shadow:0 0 0 11px rgba(106,86,240,.07),0 0 48px rgba(106,86,240,.3),inset 0 2px 14px rgba(255,255,255,.32)}}
+@keyframes orb-speaking{0%,100%{transform:scale(1)}50%{transform:scale(1.075)}}@keyframes orb-wave{0%{transform:scale(.92);opacity:.8}100%{transform:scale(1.45);opacity:0}}@keyframes orb-ring{to{transform:rotate(360deg)}}@keyframes orb-spin{to{transform:rotate(360deg)}}
+.views{position:relative;flex:1;min-height:0;margin-top:16px}.tab{position:absolute;inset:0;display:none;flex-direction:column;gap:12px;overflow-y:auto;overscroll-behavior:contain;padding:2px 3px 18px;scrollbar-width:thin;scrollbar-color:var(--surface-3) transparent}.tab.on{display:flex;animation:tab-in .24s var(--ease) both}@keyframes tab-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.card{padding:17px 18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:inset 0 1px rgba(20,20,45,0.02),0 10px 32px rgba(40,30,90,0.054);transition:border-color .2s var(--ease),transform .2s var(--ease)}
+.row{display:flex;align-items:center;gap:9px;flex:none}.row>select{flex:1;min-width:0}.seg,.moods{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:16px;flex:none}
+.seg button,.moods button{background:transparent;border:0;box-shadow:none;color:var(--sub);padding:9px 12px;border-radius:12px;font-size:.8rem}.seg [aria-pressed=true],.moods [aria-pressed=true]{background:var(--accent-soft);color:#4b36c9;box-shadow:inset 0 0 0 1px rgba(106,86,240,.22)}
+#mpick{flex:none}#mgrid{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px}.mcard{flex:none;min-width:190px;max-width:230px;text-align:left;display:grid;gap:4px;padding:12px 14px;border-radius:16px;white-space:normal;background:var(--surface);border:1px solid var(--line)}.mcard small{font-size:.74rem;font-weight:500;color:var(--sub);line-height:1.5}.mcard[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+#t-prufung .mcard{position:relative;overflow:hidden;min-width:0;max-width:none;width:100%;min-height:105px;padding:18px;border-radius:18px;background:var(--surface-2);box-shadow:none;font-size:.95rem;transition:transform .2s var(--ease),border-color .2s var(--ease),background .2s var(--ease)}#t-prufung .mcard:hover{transform:translateY(-2px);border-color:rgba(106,86,240,.45);background:var(--surface-3)}#t-prufung .mcard::after{content:"↗";position:absolute;right:16px;top:13px;color:var(--sub);font-size:1rem}#t-prufung .mcard small{display:block;max-width:90%;font-size:.75rem;line-height:1.55;color:var(--sub)}
+#t-prufung h2{font-size:1.35rem;letter-spacing:-.045em}#t-prufung>.hint{max-width:760px}#examhome,#examwork{padding:20px;background:var(--surface)}#examhome>b{font-size:.92rem}#exammodules{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}#examtitle{font-size:1rem}
+.exam-part-nav{display:flex;gap:7px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:thin}.exam-part-nav button{flex:none;white-space:nowrap;padding:8px 11px;font-size:.75rem;background:var(--surface-2);box-shadow:none}.exam-part-nav button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:transparent}
+.exam-context{white-space:pre-wrap;line-height:1.8;padding:15px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line);font-size:.87rem;margin:8px 0}#examtask{font-size:.95rem;line-height:1.85;padding:15px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}#examchoices{display:grid;gap:8px;margin-top:12px}#examchoices button{text-align:left;background:var(--surface-2);border-radius:13px;padding:12px 14px}#examchoices button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}#examanswer{width:100%;min-height:140px;margin-top:10px;background:var(--surface-2);line-height:1.7;resize:vertical}#examfeedback{white-space:pre-wrap;line-height:1.8;margin-top:12px;color:var(--sub);font-size:.85rem}#examnextrow{margin-top:10px}#examnext{width:100%}
+.actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+#chat,#mchat{flex:1;min-height:90px;overflow-y:auto;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:6px 2px 12px;scrollbar-width:thin;scrollbar-color:var(--surface-3) transparent;overscroll-behavior:contain}#chat:empty::after{content:"Mulai percakapan dengan Lena";white-space:pre;margin:auto;color:var(--muted);text-align:center;font-size:.85rem}
+#chat p,#mchat p{margin:0;max-width:min(82%,680px);padding:12px 15px;background:var(--surface-2);border:1px solid var(--line);border-radius:17px 17px 17px 5px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:.88rem;box-shadow:none;animation:message-in .2s var(--ease) both}#chat p.me,#mchat p.me{align-self:flex-end;background:var(--accent-soft);border-color:rgba(106,86,240,.22);color:#2b1d8a;border-radius:17px 17px 5px 17px}#chat p button,#mchat p button{padding:4px 9px;margin:6px 0 0;background:transparent;border:1px solid var(--line);border-radius:999px;box-shadow:none;font-size:.72rem}@keyframes message-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+#status,#mstatus{flex:none;min-height:1.25em;text-align:center;color:var(--sub);font-size:.76rem;line-height:1.4}#status:not(:empty){align-self:center;padding:6px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);max-width:100%}
+#live{flex:none;width:100%;padding:13px 16px;border-radius:15px;font-size:.9rem}#live.on{animation:live-pulse 1.8s ease-in-out infinite}@keyframes live-pulse{50%{box-shadow:0 0 0 5px rgba(106,86,240,.09),0 8px 26px rgba(106,86,240,.18)}}
+#chips{display:flex;gap:7px;overflow-x:auto;flex:none;padding:0 1px 2px;scrollbar-width:none}#chips button{white-space:nowrap;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:.73rem;color:var(--sub);box-shadow:none}
+.composer{display:flex;gap:8px;flex:none;padding-bottom:3px}#text{flex:1;min-width:0;border-radius:14px;background:var(--surface-2);padding:12px 14px}#mic,#send{flex:none;border-radius:14px;padding:10px 14px}#send{background:var(--accent);color:#fff;border-color:transparent}
+#mpanel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:13px 15px;font-size:.84rem;flex:none}#mpanel b{display:block;margin-bottom:5px}#mpanel small{color:var(--sub)}#mpgoals div{font-size:.82rem;color:var(--sub);padding:2px 0}
+#card,#dcard{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:30px 16px;font-size:1.35rem;text-align:center;font-weight:800;box-shadow:var(--shadow);transition:background .2s}#card{cursor:pointer;min-height:150px;display:grid;place-items:center;margin-bottom:12px}#card.flip{background:var(--accent);color:#fff}#dcard small{display:block;font-weight:500;color:var(--sub);font-size:.82rem;margin-top:8px}#vcount,#dmode,#pstate{text-align:center;color:var(--sub);font-size:.82rem}
+pre{white-space:pre-wrap;font:inherit;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:13px;margin:0 0 8px}#t-lain>.card{padding:17px 18px}#err{position:fixed;left:14px;right:14px;top:calc(10px + env(safe-area-inset-top));z-index:20;background:#9e3438;color:white;border:1px solid rgba(20,20,45,0.12);border-radius:14px;padding:11px 14px;font-size:.78rem;box-shadow:var(--shadow);backdrop-filter:blur(16px)}
+#mplay{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}#mplay .card{flex:none;padding:10px 14px}#mgoals div{font-size:.86rem}#hres{line-height:1.7}
+nav{position:relative;display:flex;justify-content:center;align-items:center;flex:none;z-index:5;margin:0 -30px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(255,255,255,.86));border:0}
+.nav-island{position:relative;isolation:isolate;width:min(100%,490px);min-height:62px;padding:6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;border:1px solid rgba(20,20,45,0.088);border-radius:22px;background:rgba(255,255,255,.92);box-shadow:0 15px 42px rgba(40,30,90,0.18),inset 0 1px rgba(20,20,45,0.048);backdrop-filter:blur(24px) saturate(135%);-webkit-backdrop-filter:blur(24px) saturate(135%);touch-action:pan-y;pointer-events:auto}
+.nav-indicator{position:absolute;z-index:0;pointer-events:none;left:6px;top:6px;bottom:6px;width:calc((100% - 20px)/4);border-radius:16px;background:var(--accent-soft);border:1px solid rgba(106,86,240,.2);transition:transform .35s var(--ease)}
+.nav-island button{position:relative;z-index:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 6px;border:0;border-radius:16px;background:transparent;color:var(--sub);box-shadow:none;font-size:.72rem;font-weight:700;white-space:nowrap;pointer-events:auto}.nav-island button:hover{background:rgba(20,20,45,0.028);transform:none;box-shadow:none}.nav-island button span{font-size:1.05rem;line-height:1;transition:transform .2s var(--ease)}.nav-island button b{font-size:.69rem;overflow:hidden;text-overflow:ellipsis}.nav-island button[aria-current=true]{color:#4b36c9;background:transparent;box-shadow:none}.nav-island button[aria-current=true] span{transform:translateY(-1px) scale(1.08)}.nav-island button:active{transform:scale(.95)}.nav-island button *{pointer-events:none}
+#t-wortschatz{max-width:900px;width:100%;margin:0 auto}.vocab-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.vocab-stats>div{padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-align:center}.vocab-stats b{display:block;font-size:1.25rem;letter-spacing:-.04em}.vocab-stats small,.vocab-meta,.vocab-foot,.vocab-note,.vocab-count{color:var(--sub);font-size:.77rem}
+.vocab-controls{display:grid;grid-template-columns:1fr minmax(150px,.8fr);gap:8px}.vocab-controls input,.vocab-controls select{width:100%;min-width:0}.vocab-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vocab-modes button{background:var(--surface)}.vocab-modes button[aria-pressed=true]{background:var(--accent);color:#fff}
+.vocab-card{min-height:240px;padding:22px;border-radius:22px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;cursor:pointer;box-shadow:var(--shadow)}.vocab-word{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:800;letter-spacing:-.045em;overflow-wrap:anywhere}.vocab-reveal{line-height:1.8;font-size:.9rem}.vocab-reveal b{color:#5140a4}
+.vocab-actions,.v-actions-two{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.v-actions-two{grid-template-columns:1fr 1fr;margin-top:8px}.vocab-actions button,.v-actions-two button{padding:10px 6px;font-size:.8rem}.vocab-options{display:grid;gap:8px;margin:12px 0}.vocab-options button{text-align:left}.vocab-options button:disabled{opacity:.8}.vocab-options button.correct{border-color:#7dceaa;background:rgba(82,180,132,.12)}.vocab-options button.wrong{border-color:#d97b83;background:rgba(217,123,131,.1)}
+.vocab-foot{text-align:center;padding:10px}.vocab-note{text-align:center;min-height:1.3em}.vocab-recap{padding:14px}.vocab-recap-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--sub);font-size:.78rem;margin:8px 0}.vocab-topic-recap{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vocab-topic-row{font-size:.73rem;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px}.vocab-topic-row b{display:block;font-size:.78rem}.vocab-topic-bar{height:5px;border-radius:9px;background:var(--surface-3);overflow:hidden;margin-top:6px}.vocab-topic-bar i{display:block;height:100%;background:var(--accent)}.vocab-quiz-history{font-size:.75rem;color:var(--sub);margin-top:9px;line-height:1.7}
+@media(min-width:900px){.app{padding-left:34px;padding-right:34px}.stage{height:180px}.app:not([data-tab=chat]) .stage{height:76px;min-height:76px}#t-chat{max-width:860px;width:100%;margin:0 auto}#t-prufung{max-width:920px;width:100%;margin:0 auto}}
+@media(max-width:700px){.app{padding:12px 14px 0}header{padding-bottom:12px}.brand img{width:38px;height:38px}.stage{height:158px;min-height:158px;border-radius:23px}.app:not([data-tab=chat]) .stage{height:66px;min-height:66px}.views{margin-top:12px}.tab{gap:10px;padding-left:0;padding-right:0;padding-bottom:14px}nav{margin:0 -14px;padding:9px 14px calc(10px + env(safe-area-inset-bottom))}.nav-island{min-height:58px;border-radius:20px}.nav-island button{gap:5px}.nav-island button b{font-size:.64rem}#chat,#mchat{gap:8px}#chat p,#mchat p{max-width:90%;font-size:.85rem}#live{padding:12px}#examhome,#examwork{padding:15px}#exammodules{grid-template-columns:1fr!important}#t-prufung .mcard{min-height:86px}.vocab-controls{grid-template-columns:1fr}.vocab-card{min-height:215px}.vocab-actions button,.v-actions-two button{font-size:.73rem}}
+@media(max-width:380px){.app{padding-left:10px;padding-right:10px}nav{margin:0 -10px;padding-left:10px;padding-right:10px}.nav-island button{flex-direction:column;gap:3px}.nav-island button b{font-size:.59rem}.vocab-stats{gap:6px}.vocab-stats>div{padding:9px 5px}.vocab-topic-recap{grid-template-columns:1fr}.actions{gap:6px}.actions button{padding:9px 7px;font-size:.74rem}}
+@media(max-height:700px) and (min-width:701px){.app{padding-top:12px}header{padding-bottom:10px}.stage{height:130px;min-height:130px}.app:not([data-tab=chat]) .stage{height:60px;min-height:60px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* ── Lena character refresh: rounded-square mascot, never a circular orb ── */
+.stage{
+  min-height:190px;
+  background:
+    radial-gradient(ellipse 300px 170px at 50% 42%,rgba(112,83,255,.13),transparent 72%),
+    linear-gradient(145deg,rgba(20,20,45,0.028),rgba(20,20,45,0.006)),
+    var(--surface);
+}
+.stage::before{
+  width:190px;height:130px;border-radius:42px;
+  background:#765cff;opacity:.12;filter:blur(58px);
+  transform:translateY(7px);
+}
+#face{
+  width:88px;height:88px;flex:none;
+  border:1px solid rgba(213,205,255,.44);
+  border-radius:27px;
+  margin:0 0 2px;
+  background:linear-gradient(145deg,#896cff 0%,#6748e8 58%,#5033c7 100%);
+  box-shadow:
+    0 15px 34px rgba(79,53,194,.34),
+    0 0 0 7px rgba(106,86,240,.075),
+    inset 0 1px 1px rgba(255,255,255,.36),
+    inset 0 -9px 18px rgba(42,25,117,.16);
+  animation:lena-float 4.6s ease-in-out infinite;
+  transform-origin:50% 65%;
+  overflow:visible;
+}
+#face::before{
+  content:"";position:absolute;display:block;
+  width:48px;height:39px;left:50%;top:50%;
+  transform:translate(-50%,-48%);
+  border:0;border-radius:15px 15px 14px 14px;
+  background:linear-gradient(180deg,#fff 0%,#f3f0ff 100%);
+  box-shadow:0 3px 9px rgba(39,23,104,.15),inset 0 1px 0 #fff;
+  pointer-events:none;
+}
+#face::after{
+  content:"";position:absolute;display:block;
+  width:7px;height:7px;right:13px;top:12px;
+  inset:auto 13px auto auto;
+  border:0;border-radius:3px;
+  background:rgba(255,255,255,.68);
+  box-shadow:-58px 47px 0 -2px rgba(255,255,255,.5);
+  animation:lena-spark 3.6s ease-in-out infinite;
+}
+#face>*{display:block;position:absolute;z-index:1;pointer-events:none}
+#face .brow{display:none}
+#face .eye{
+  top:36px;left:31px;width:5px;height:7px;
+  border:0;border-radius:50%;
+  background:#6748d8;
+  box-shadow:21px 0 0 #6748d8;
+  transform-origin:center;
+  animation:lena-blink 5.2s infinite;
+}
+#face #mouth{
+  left:50%;top:48px;width:12px;height:5px;
+  margin-left:-6px;
+  border:0;border-radius:2px 2px 8px 8px;
+  background:#7656df;
+  box-shadow:none;
+  transition:height .09s ease,border-radius .15s ease,transform .15s ease;
+}
+#face .cheek{
+  top:46px;left:25px;width:5px;height:3px;
+  border:0;border-radius:50%;
+  background:rgba(236,126,174,.42);
+}
+#face .cheek.r{left:auto;right:25px}
+#face .ear,#face .tuft{display:none}
+#face.talk{
+  animation:lena-speak 1.05s ease-in-out infinite;
+  box-shadow:0 17px 38px rgba(91,65,220,.42),0 0 0 9px rgba(106,86,240,.10),0 0 46px rgba(106,86,240,.25),inset 0 1px 1px rgba(255,255,255,.4);
+}
+#face.talk::before{animation:lena-face-talk 1.05s ease-in-out infinite}
+#face.talk #mouth{
+  min-height:5px;
+  border-radius:5px 5px 9px 9px;
+  background:#6846d6;
+  transform:scaleX(1.18);
+}
+#face.think{animation:lena-think 1.9s ease-in-out infinite;filter:saturate(.88)}
+#face.think::after{animation:lena-think-spark .8s ease-in-out infinite}
+#face.think .eye{height:4px;transform:translateY(1px)}
+#face.think #mouth{width:8px;height:4px;border-radius:8px;margin-left:-4px}
+#state{
+  padding:5px 11px;border:1px solid var(--line);
+  border-radius:999px;background:rgba(20,20,45,0.02);
+  color:var(--sub);font-size:.69rem;letter-spacing:.035em;
+}
+.app:not([data-tab=chat]) #face{width:42px;height:42px;border-radius:14px;animation:none}
+.app:not([data-tab=chat]) #face::before{width:23px;height:19px;border-radius:7px}
+.app:not([data-tab=chat]) #face::after{width:3px;height:3px;right:6px;top:6px;box-shadow:none}
+.app:not([data-tab=chat]) #face .eye{top:17px;left:14px;width:2.5px;height:3.5px;box-shadow:10px 0 0 #6748d8}
+.app:not([data-tab=chat]) #face #mouth{top:23px;width:6px;height:2.5px;margin-left:-3px}
+.app:not([data-tab=chat]) #face .cheek{top:22px;left:11px;width:3px;height:2px}
+.app:not([data-tab=chat]) #face .cheek.r{left:auto;right:11px}
+@keyframes lena-float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1deg)}}
+@keyframes lena-speak{0%,100%{transform:translateY(0) scale(1) rotate(-1deg)}50%{transform:translateY(-3px) scale(1.055) rotate(1deg)}}
+@keyframes lena-face-talk{0%,100%{transform:translate(-50%,-48%) scaleY(1)}50%{transform:translate(-50%,-48%) scaleY(1.07)}}
+@keyframes lena-think{0%,100%{transform:translate(0,0) rotate(-1deg)}35%{transform:translate(2px,-3px) rotate(2deg)}70%{transform:translate(-2px,-1px) rotate(-2deg)}}
+@keyframes lena-blink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.12)}}
+@keyframes lena-spark{0%,100%{opacity:.45;transform:scale(.8) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(35deg)}}
+@keyframes lena-think-spark{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
+@media(max-width:700px){.stage{min-height:174px}}
+@media(prefers-reduced-motion:reduce){#face,#face::after,#face::before,#face .eye{animation:none!important}}
+
+
+/* ── Lena mascot v2: warm flame character inspired by the supplied reference ── */
+#face{
+  width:92px;height:100px;
+  border:0;
+  border-radius:44% 44% 35% 35% / 53% 53% 31% 31%;
+  background:linear-gradient(145deg,#ffbd62 0%,#ff8b35 52%,#f36b25 100%);
+  box-shadow:0 15px 32px rgba(244,119,43,.25),0 0 0 7px rgba(255,158,75,.075),inset 0 2px 2px rgba(255,255,255,.38),inset 0 -9px 16px rgba(177,71,20,.16);
+  animation:lena-flame-idle 4.2s ease-in-out infinite;
+  overflow:visible;
+}
+#face::before{
+  width:57px;height:47px;left:50%;top:54%;
+  transform:translate(-50%,-50%);
+  border-radius:43% 43% 39% 39% / 48% 48% 42% 42%;
+  background:linear-gradient(180deg,#fff 0%,#fffaf4 100%);
+  box-shadow:0 3px 9px rgba(122,60,24,.12),inset 0 1px 0 #fff;
+}
+#face::after{
+  width:29px;height:34px;left:50%;right:auto;top:-13px;
+  transform:translateX(-50%);
+  border:0;border-radius:70% 12% 65% 12%;
+  background:linear-gradient(145deg,#ffd078 0%,#ff963e 60%,#f36c28 100%);
+  clip-path:polygon(48% 0,64% 35%,100% 23%,84% 67%,58% 100%,25% 83%,0 51%,34% 48%);
+  box-shadow:none;
+  animation:lena-flame-tip 2.8s ease-in-out infinite;
+}
+#face .eye{
+  top:43px;left:31px;width:5px;height:7px;
+  border-radius:50%;background:#5140a4;
+  box-shadow:24px 0 0 #5140a4;
+}
+#face #mouth{
+  top:57px;width:12px;height:5px;margin-left:-6px;
+  border-radius:2px 2px 9px 9px;background:#7054c7;
+}
+#face .cheek{top:55px;left:23px;width:7px;height:4px;background:rgba(246,133,150,.34)}
+#face .cheek.r{left:auto;right:23px}
+#face .brow{display:block;top:37px;left:29px;width:9px;height:3px;border:0;border-radius:5px;background:rgba(20,20,45,0)}
+#face .brow:nth-child(2){left:auto;right:29px}
+#face.talk{
+  animation:lena-flame-talk 1s ease-in-out infinite;
+  box-shadow:0 17px 38px rgba(244,119,43,.32),0 0 0 9px rgba(255,158,75,.10),0 0 38px rgba(255,153,72,.22),inset 0 2px 2px rgba(255,255,255,.4);
+}
+#face.talk::before{animation:lena-face-mouth 1s ease-in-out infinite}
+#face.talk #mouth{min-height:5px;border-radius:6px 6px 10px 10px;transform:scaleX(1.18)}
+#face.think{animation:lena-flame-think 1.8s ease-in-out infinite;filter:saturate(.9)}
+#face.think::after{animation:lena-flame-think-tip 1.1s ease-in-out infinite}
+#face.think .eye{height:4px;transform:translateY(1px)}
+#face.think #mouth{width:8px;height:4px;margin-left:-4px;border-radius:8px}
+.app:not([data-tab=chat]) #face{
+  width:42px;height:46px;border-radius:44% 44% 35% 35% / 53% 53% 31% 31%;
+  animation:none;
+}
+.app:not([data-tab=chat]) #face::before{width:26px;height:21px;border-radius:43%}
+.app:not([data-tab=chat]) #face::after{width:13px;height:16px;top:-6px}
+.app:not([data-tab=chat]) #face .eye{top:20px;left:14px;width:2.5px;height:3.5px;box-shadow:11px 0 0 #5140a4}
+.app:not([data-tab=chat]) #face #mouth{top:28px;width:6px;height:2.5px;margin-left:-3px}
+.app:not([data-tab=chat]) #face .cheek{top:27px;left:10px;width:3px;height:2px}
+.app:not([data-tab=chat]) #face .cheek.r{left:auto;right:10px}
+@keyframes lena-flame-idle{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1deg)}}
+@keyframes lena-flame-talk{0%,100%{transform:translateY(0) scale(1) rotate(-1deg)}50%{transform:translateY(-3px) scale(1.045) rotate(1deg)}}
+@keyframes lena-flame-tip{0%,100%{transform:translateX(-50%) rotate(-4deg) scale(1)}50%{transform:translateX(-50%) rotate(5deg) scale(1.07)}}
+@keyframes lena-flame-think{0%,100%{transform:translate(0,0) rotate(-1deg)}35%{transform:translate(2px,-3px) rotate(2deg)}70%{transform:translate(-2px,-1px) rotate(-2deg)}}
+@keyframes lena-flame-think-tip{0%,100%{transform:translateX(-50%) rotate(-12deg)}50%{transform:translateX(-50%) rotate(13deg)}}
+@keyframes lena-face-mouth{0%,100%{transform:translate(-50%,-50%) scaleY(1)}50%{transform:translate(-50%,-50%) scaleY(1.06)}}
+@media(prefers-reduced-motion:reduce){#face,#face::after,#face::before{animation:none!important}}
+
+
+/* Fix mascot overrides: beat the original #face orb pseudo-element rules. */
+.stage #face{
+  position:relative!important;
+  width:92px!important;height:100px!important;min-width:92px;
+  border:0!important;
+  border-radius:44% 44% 35% 35% / 53% 53% 31% 31%!important;
+  background:linear-gradient(145deg,#ffbd62 0%,#ff8b35 52%,#f36b25 100%)!important;
+  box-shadow:0 15px 32px rgba(244,119,43,.25),0 0 0 7px rgba(255,158,75,.075),inset 0 2px 2px rgba(255,255,255,.38),inset 0 -9px 16px rgba(177,71,20,.16)!important;
+  animation:lena-flame-idle 4.2s ease-in-out infinite!important;
+}
+.stage #face::before{
+  content:""!important;position:absolute!important;
+  inset:auto!important;left:50%!important;top:54%!important;
+  width:57px!important;height:47px!important;
+  transform:translate(-50%,-50%)!important;
+  border:0!important;border-radius:43% 43% 39% 39% / 48% 48% 42% 42%!important;
+  background:linear-gradient(180deg,#fff 0%,#fffaf4 100%)!important;
+  box-shadow:0 3px 9px rgba(122,60,24,.12),inset 0 1px 0 #fff!important;
+}
+.stage #face::after{
+  content:""!important;position:absolute!important;
+  inset:auto!important;left:50%!important;right:auto!important;top:-13px!important;bottom:auto!important;
+  width:29px!important;height:34px!important;
+  transform:translateX(-50%)!important;
+  border:0!important;border-radius:70% 12% 65% 12%!important;
+  background:linear-gradient(145deg,#ffd078 0%,#ff963e 60%,#f36c28 100%)!important;
+  clip-path:polygon(48% 0,64% 35%,100% 23%,84% 67%,58% 100%,25% 83%,0 51%,34% 48%)!important;
+  box-shadow:none!important;
+  animation:lena-flame-tip 2.8s ease-in-out infinite!important;
+}
+.stage #face>*{display:block!important}
+.stage #face .eye{top:43px!important;left:31px!important;width:5px!important;height:7px!important;background:#5140a4!important;box-shadow:24px 0 0 #5140a4!important}
+.stage #face #mouth{top:57px!important;width:12px!important;height:5px!important;margin-left:-6px!important;background:#7054c7!important}
+.stage #face .cheek{top:55px!important;left:23px!important;width:7px!important;height:4px!important;background:rgba(246,133,150,.34)!important}
+.stage #face .cheek.r{left:auto!important;right:23px!important}
+.stage #face.talk{animation:lena-flame-talk 1s ease-in-out infinite!important}
+.stage #face.talk::before{animation:lena-face-mouth 1s ease-in-out infinite!important}
+.stage #face.think{animation:lena-flame-think 1.8s ease-in-out infinite!important}
+.stage #face.think::after{animation:lena-flame-think-tip 1.1s ease-in-out infinite!important}
+
+
+/* ── Sprich-mal premium polish: cohesive surfaces, hierarchy and responsive rhythm ── */
+:root{
+  --bg:#ffffff;--surface:#ffffff;--surface-2:#f5f5f9;--surface-3:#ebebf3;
+  --ink:#14141f;--sub:#5b5b6e;--muted:#74748a;
+  --line:rgba(20,20,45,0.06);--line-strong:rgba(20,20,45,.16);
+  --shadow:0 20px 60px rgba(40,30,90,0.126);
+}
+body{
+  background:
+    radial-gradient(780px 480px at 50% -24%,rgba(130,105,255,.12),transparent 68%),
+    radial-gradient(500px 360px at 100% 76%,rgba(255,143,66,.035),transparent 72%),
+    var(--bg);
+}
+.app{width:min(100%,1240px);padding-top:24px}
+header{padding-bottom:20px}
+.brand img{border:1px solid rgba(20,20,45,0.096);box-shadow:0 6px 20px rgba(40,30,90,0.099)}
+h1{font-size:1.22rem;letter-spacing:-.055em}
+h2{font-size:clamp(1.35rem,2vw,1.65rem);letter-spacing:-.055em}
+.hint{max-width:720px;color:var(--sub);line-height:1.75}
+.stage{
+  min-height:190px;height:clamp(170px,22vh,215px);
+  border-radius:30px;border-color:rgba(20,20,45,0.072);
+  background:
+    radial-gradient(ellipse 300px 190px at 50% 52%,rgba(255,145,68,.095),transparent 72%),
+    linear-gradient(145deg,rgba(20,20,45,0.028),rgba(20,20,45,0.005)),
+    #ffffff;
+  box-shadow:inset 0 1px rgba(20,20,45,0.036),0 18px 50px rgba(40,30,90,0.09);
+}
+.stage::before{background:#ff9a50;opacity:.09;filter:blur(68px)}
+.stage #face{filter:drop-shadow(0 10px 18px rgba(246,119,43,.12))}
+#state{font-size:.72rem;font-weight:700;color:var(--sub);letter-spacing:.025em}
+#pill{background:rgba(18,18,23,.78);backdrop-filter:blur(12px);border-color:rgba(20,20,45,0.08)}
+.views{margin-top:20px}
+.tab{gap:14px;padding-bottom:22px}
+.card,#examhome,#examwork,#mpanel{
+  background:linear-gradient(145deg,rgba(20,20,45,0.02),rgba(20,20,45,0.005)),var(--surface);
+  border-color:rgba(20,20,45,0.06);border-radius:22px;
+  box-shadow:0 12px 36px rgba(40,30,90,0.059),inset 0 1px rgba(20,20,45,0.02);
+}
+button,input,select,textarea{border-color:rgba(20,20,45,0.068);border-radius:13px}
+button{transition:transform .2s cubic-bezier(.2,.8,.2,1),background .2s,border-color .2s,box-shadow .2s}
+button:hover:not(:disabled){border-color:rgba(255,255,255,.17)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid rgba(151,133,255,.9);outline-offset:3px}
+.primary,#live,#mstart,#pgo,#end,#send{
+  background:linear-gradient(135deg,#9b87ff,#765ee8);
+  box-shadow:0 9px 26px rgba(124,99,238,.22),inset 0 1px rgba(255,255,255,.2);
+}
+.primary:hover,#live:hover,#mstart:hover,#pgo:hover,#end:hover,#send:hover{
+  background:linear-gradient(135deg,#a695ff,#846df0);
+  box-shadow:0 12px 32px rgba(124,99,238,.28);
+}
+#t-chat{max-width:900px}
+#t-chat>.seg,#moods,#moodrow{
+  border-color:rgba(20,20,45,0.056);background:rgba(18,18,23,.8);
+}
+#chat,#mchat{gap:12px;padding:12px 4px 16px;scroll-padding-bottom:18px}
+#chat p,#mchat p{
+  padding:13px 16px;max-width:min(78%,700px);
+  border-color:rgba(20,20,45,0.06);background:var(--surface-2);
+  border-radius:18px 18px 18px 6px;line-height:1.85;
+  font-size:.9rem;box-shadow:0 5px 16px rgba(40,30,90,0.036);
+}
+#chat p.me,#mchat p.me{
+  background:linear-gradient(145deg,rgba(106,86,240,.18),rgba(113,91,213,.12));
+  border-color:rgba(106,86,240,.24);color:#2b1d8a;
+  border-radius:18px 18px 6px 18px;
+}
+#live{border-radius:16px;padding:14px 18px;font-weight:800;letter-spacing:-.01em}
+#chips{gap:8px;padding:2px 1px 5px}
+#chips button{border-radius:999px;background:var(--surface-2);padding:9px 14px}
+.composer{gap:9px;padding:5px 0 4px}
+#text{min-height:48px;background:var(--surface-2);border-radius:15px}
+#mic,#send{min-width:48px;border-radius:15px}
+#exammodules{gap:12px!important}
+#t-prufung .mcard{
+  min-height:112px;padding:20px;border-radius:19px;
+  background:linear-gradient(145deg,rgba(20,20,45,0.02),transparent),var(--surface-2);
+}
+#t-prufung .mcard:hover{transform:translateY(-3px);border-color:rgba(151,133,255,.4);background:var(--surface-3)}
+#examtask,.exam-context{border-radius:18px;background:var(--surface-2);border-color:rgba(20,20,45,0.056);line-height:1.9}
+#examchoices button{border-radius:14px;padding:14px 16px}
+#t-wortschatz{gap:16px}
+.vocab-stats>div{border-radius:17px;background:var(--surface-2);border-color:rgba(20,20,45,0.056)}
+.vocab-card{border-radius:25px;background:radial-gradient(ellipse at 50% 0%,rgba(106,86,240,.08),transparent 65%),var(--surface-2)}
+.vocab-options button{border-radius:14px;padding:13px 15px}
+.nav-island{background:rgba(255,255,255,.92);border-color:rgba(20,20,45,0.096)}
+.nav-indicator{background:linear-gradient(135deg,rgba(151,133,255,.2),rgba(118,94,232,.12));border-color:rgba(164,148,255,.22)}
+/* Keep the flame mascot compact in the header strip on every non-chat tab. */
+.app:not([data-tab=chat]) .stage #face{
+  width:42px!important;height:46px!important;min-width:42px!important;
+  border-radius:44% 44% 35% 35% / 53% 53% 31% 31%!important;
+  animation:none!important;filter:none!important;
+}
+.app:not([data-tab=chat]) .stage #face::before{width:26px!important;height:21px!important;top:54%!important}
+.app:not([data-tab=chat]) .stage #face::after{width:13px!important;height:16px!important;top:-6px!important}
+.app:not([data-tab=chat]) .stage #face .eye{top:20px!important;left:14px!important;width:2.5px!important;height:3.5px!important;box-shadow:11px 0 0 #5140a4!important}
+.app:not([data-tab=chat]) .stage #face #mouth{top:28px!important;width:6px!important;height:2.5px!important;margin-left:-3px!important}
+.app:not([data-tab=chat]) .stage #face .cheek{top:27px!important;left:10px!important;width:3px!important;height:2px!important}
+.app:not([data-tab=chat]) .stage #face .cheek.r{left:auto!important;right:10px!important}
+@media(max-width:700px){
+ .app{padding:12px 14px 0}
+ header{padding-bottom:13px}
+ .stage{height:164px;min-height:164px;border-radius:24px}
+ .views{margin-top:13px}
+ .tab{gap:11px}
+ #chat p,#mchat p{max-width:88%;font-size:.86rem;padding:12px 14px}
+ #t-prufung .mcard{min-height:88px;padding:15px}
+ #live{padding:13px}
+}
+@media(max-height:740px) and (min-width:701px){
+ .app{padding-top:13px}header{padding-bottom:12px}
+ .stage{height:150px;min-height:150px}
+}
+@media(prefers-reduced-motion:reduce){
+ .tab.on{animation:none}
+}
+
+
+/* ── Lena v3: white capsule mascot with red rim and warm halo (reference) ── */
+.stage{
+  background:
+    radial-gradient(ellipse 190px 85px at 50% 61%,rgba(255,63,82,.18),transparent 72%),
+    radial-gradient(ellipse 320px 190px at 50% 50%,rgba(20,20,45,0.028),transparent 75%),
+    linear-gradient(145deg,#ffffff,#f6f3ff)!important;
+}
+.stage::before{
+  width:150px!important;height:56px!important;left:50%!important;top:57%!important;
+  transform:translate(-50%,-50%)!important;border-radius:50%!important;
+  background:#ff354f!important;opacity:.23!important;filter:blur(32px)!important;
+}
+.stage #face{
+  width:118px!important;height:76px!important;min-width:118px!important;
+  position:relative!important;overflow:visible!important;
+  border:4px solid #c94350!important;
+  border-radius:999px!important;
+  background:linear-gradient(180deg,#fff 0%,#f8f7f8 100%)!important;
+  box-shadow:
+    0 8px 0 rgba(122,27,40,.12),
+    0 13px 26px rgba(255,51,76,.22),
+    0 0 0 5px rgba(255,79,96,.07),
+    inset 0 2px 3px rgba(255,255,255,.95)!important;
+  animation:lena-capsule-idle 4s ease-in-out infinite!important;
+  filter:none!important;
+}
+.stage #face::before,.stage #face::after{
+  content:none!important;display:none!important;
+}
+.stage #face>*{display:block!important}
+.stage #face .brow,.stage #face .cheek,.stage #face .ear,.stage #face .tuft{display:none!important}
+.stage #face .eye{
+  position:absolute!important;top:25px!important;left:29px!important;
+  width:12px!important;height:19px!important;
+  border:0!important;border-radius:50%!important;
+  background:#34323d!important;box-shadow:35px 0 0 #34323d!important;
+  transform-origin:center!important;
+  animation:lena-capsule-blink 5.4s infinite!important;
+}
+.stage #face #mouth{
+  position:absolute!important;left:50%!important;top:48px!important;
+  width:9px!important;height:3px!important;margin-left:-4.5px!important;
+  border:0!important;border-radius:0 0 8px 8px!important;
+  background:#c94350!important;box-shadow:none!important;
+  transition:width .12s ease,height .12s ease,transform .12s ease!important;
+}
+.stage #face.talk{
+  animation:lena-capsule-talk .85s ease-in-out infinite!important;
+  box-shadow:0 8px 0 rgba(122,27,40,.12),0 15px 32px rgba(255,51,76,.3),0 0 0 7px rgba(255,79,96,.1),0 0 34px rgba(255,70,90,.18),inset 0 2px 3px rgba(255,255,255,.95)!important;
+}
+.stage #face.talk .eye{animation:lena-capsule-blink 5.4s infinite}
+.stage #face.talk #mouth{
+  width:12px!important;height:8px!important;margin-left:-6px!important;
+  border-radius:3px 3px 9px 9px!important;
+  transform:scaleY(1.12)!important;
+}
+.stage #face.think{
+  animation:lena-capsule-think 1.8s ease-in-out infinite!important;
+}
+.stage #face.think .eye{height:13px!important;top:28px!important}
+.stage #face.think #mouth{width:6px!important;height:5px!important;margin-left:-3px!important;border-radius:50%!important}
+#state{
+  color:var(--sub)!important;
+  letter-spacing:.035em!important;
+}
+@keyframes lena-capsule-idle{
+  0%,100%{transform:translateY(0) scale(1)}
+  50%{transform:translateY(-4px) scale(1.015)}
+}
+@keyframes lena-capsule-talk{
+  0%,100%{transform:translateY(0) scale(1)}
+  50%{transform:translateY(-2px) scale(1.035)}
+}
+@keyframes lena-capsule-think{
+  0%,100%{transform:translateX(0) rotate(0)}
+  35%{transform:translateX(2px) rotate(2deg)}
+  70%{transform:translateX(-2px) rotate(-2deg)}
+}
+@keyframes lena-capsule-blink{
+  0%,43%,47%,100%{transform:scaleY(1)}
+  45%{transform:scaleY(.12)}
+}
+@media(max-width:700px){
+  .stage #face{width:108px!important;height:70px!important;min-width:108px!important}
+  .stage #face .eye{top:22px!important;left:26px!important;width:11px!important;height:17px!important;box-shadow:33px 0 0 #34323d!important}
+  .stage #face #mouth{top:44px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .stage #face,.stage #face .eye{animation:none!important}
+}
+
+
+/* Screenshot QA fixes: make the header mark match Lena and keep the dock inside viewport. */
+.brand-lena{
+  width:42px;height:42px;flex:none;display:grid;place-items:center;
+  border-radius:14px;
+  background:radial-gradient(circle,rgba(255,66,87,.13),rgba(255,66,87,0) 72%);
+  position:relative;
+}
+.brand-lena i{
+  position:relative;display:block;width:34px;height:23px;
+  border:2.5px solid #c94350;border-radius:999px;
+  background:linear-gradient(180deg,#fff 0%,#f8f7f8 100%);
+  box-shadow:0 4px 12px rgba(255,51,76,.2),0 0 0 3px rgba(255,79,96,.06);
+}
+.brand-lena i::before,.brand-lena i::after{
+  content:"";position:absolute;top:6px;width:4px;height:7px;
+  border-radius:50%;background:#34323d;
+}
+.brand-lena i::before{left:8px}
+.brand-lena i::after{right:8px}
+.brand-lena b{
+  position:absolute;left:50%;top:25px;width:4px;height:2px;
+  transform:translateX(-50%);border-radius:3px;background:#c94350;
+}
+.app{padding-bottom:10px}
+nav{
+  padding-bottom:calc(14px + env(safe-area-inset-bottom) + 4px);
+}
+.tab{scrollbar-color:rgba(20,20,45,0.096) transparent}
+.tab::-webkit-scrollbar{width:5px}
+.tab::-webkit-scrollbar-track{background:transparent}
+.tab::-webkit-scrollbar-thumb{background:rgba(20,20,45,0.096);border-radius:99px}
+@media(max-width:700px){
+  .app{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  nav{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+}
+
+
+/* Refined select controls: level pill + full-width topic picker. */
+select{
+  color-scheme:light;
+  color:var(--ink)!important;
+  background-color:var(--surface-2)!important;
+  border:1px solid rgba(20,20,45,0.084)!important;
+  box-shadow:inset 0 1px rgba(20,20,45,0.028),0 5px 16px rgba(40,30,90,0.054);
+  transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease;
+}
+select:hover{
+  border-color:rgba(164,145,255,.38)!important;
+  background-color:var(--surface-3)!important;
+}
+select:focus{
+  border-color:rgba(161,139,255,.82)!important;
+  box-shadow:0 0 0 3px rgba(142,119,255,.13),0 8px 24px rgba(40,30,90,0.072)!important;
+  outline:none!important;
+}
+select option{
+  color:var(--ink);
+  background:#ffffff;
+  padding:10px 12px;
+}
+select option:checked{
+  color:#fff;
+  background:#51418a;
+}
+#level{
+  min-width:96px!important;
+  height:42px;
+  padding:0 38px 0 16px!important;
+  border:1px solid rgba(164,145,255,.42)!important;
+  border-radius:999px!important;
+  background-color:rgba(22,20,31,.94)!important;
+  box-shadow:0 0 0 3px rgba(145,123,255,.055),inset 0 1px rgba(20,20,45,0.056);
+  font-size:.82rem!important;
+  font-weight:800!important;
+  letter-spacing:.02em;
+}
+#level:hover{border-color:rgba(177,158,255,.72)!important}
+#topicrow{width:100%;margin-top:12px}
+#topic{
+  width:100%;min-width:0;height:48px;
+  padding:0 44px 0 16px!important;
+  border-radius:15px!important;
+  background-color:rgba(23,22,30,.96)!important;
+  border-color:rgba(20,20,45,0.072)!important;
+  font-size:.88rem;font-weight:650;letter-spacing:-.01em;
+  box-shadow:inset 0 1px rgba(20,20,45,0.028),0 8px 22px rgba(40,30,90,0.054);
+}
+#topic:hover{border-color:rgba(164,145,255,.32)!important}
+#topic:focus{border-color:rgba(161,139,255,.75)!important}
+#pf,#pb,#voice{
+  min-height:44px;border-radius:13px!important;
+}
+@media(max-width:700px){
+  #level{min-width:88px!important;height:40px}
+  #topic{height:46px;font-size:.84rem}
+}
+/* Native option popup colors are honored by Chromium; some OS/browser menus may override them. */
+
+/* ── White theme polish (web designer pass) ───────────────────────── */
+::selection{background:rgba(106,86,240,.2)}
+html{-webkit-text-size-adjust:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+button:hover{box-shadow:0 4px 14px rgba(40,30,90,.07)}
+.stage{background:radial-gradient(ellipse 300px 170px at 50% 55%,rgba(255,63,82,.09),transparent 72%),linear-gradient(160deg,#ffffff 0%,#f7f4ff 100%)!important;border-color:var(--line)!important;box-shadow:0 10px 30px rgba(40,30,90,.07)!important}
+.stage::before{opacity:.16!important}
+#chat p,#mchat p{box-shadow:0 1px 2px rgba(40,30,90,.05)}
+.nav-island{backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);box-shadow:0 10px 30px rgba(40,30,90,.12)}
+.nav-island button[aria-current=true]{background:var(--accent-soft)}
+.mcard,.vocab-card,#card,#dcard{box-shadow:0 2px 10px rgba(40,30,90,.05)}
+.mcard:hover{border-color:var(--line-strong);box-shadow:0 8px 22px rgba(40,30,90,.09)}
+.primary,#live,#mstart,#pgo,#end,#send{box-shadow:0 8px 22px rgba(106,86,240,.28)}
+*{scrollbar-width:thin;scrollbar-color:rgba(20,20,45,.2) transparent}
