@@ -854,3 +854,25 @@ nav button,.nav-island button{font-size:.78rem;font-weight:650;letter-spacing:-.
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
 }
+
+
+/* Lena speaking animation stability patch */
+.stage #face #mouth{
+  height:5px!important;
+  min-height:0!important;
+  transform:scaleY(var(--mouth-open,1));
+  transform-origin:50% 24%;
+  will-change:transform;
+  transition:transform 55ms linear;
+}
+.stage #face.talk #mouth{
+  transform:scaleY(var(--mouth-open,1));
+  border-radius:5px 5px 10px 10px;
+}
+.stage #face:not(.talk) #mouth{
+  transform:scaleY(1);
+}
+@media(prefers-reduced-motion:reduce){
+  .stage #face,.stage #face::after,.stage #face::before{animation:none!important}
+  .stage #face #mouth{transition:none}
+}
