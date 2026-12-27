@@ -159,9 +159,18 @@ function sync(){
 }
 const data=new Uint8Array(512);
 (function move(){
-  let v=0;const on=(!player.paused&&!player.ended)||(ctx&&ctx.currentTime<nextT);
-  if(on&&an){an.getByteTimeDomainData(data);v=Math.sqrt(data.reduce((a,x)=>a+(x-128)**2,0)/512)/40}
-  $('mouth').style.height=6+Math.min(v,1)*30+'px';$('face').classList.toggle('talk',on);
+  const ttsSpeaking=!player.paused&&!player.ended;
+  const liveSpeaking=!!(ctx&&ctx.state!=='closed'&&ctx.currentTime+0.025<nextT);
+  let energy=0;
+  if(ttsSpeaking&&an){
+    an.getByteTimeDomainData(data);
+    let sum=0;
+    for(let i=0;i<data.length;i++){const sample=(data[i]-128)/128;sum+=sample*sample}
+    energy=Math.min(1,Math.sqrt(sum/data.length)*2.2);
+  }else if(liveSpeaking){energy=.32}
+  const speaking=ttsSpeaking||liveSpeaking;
+  $('face').style.setProperty('--mouth-open',String(1+energy*2.2));
+  $('face').classList.toggle('talk',speaking);
   requestAnimationFrame(move);
 })();
 document.body.dataset.mood=mood;
