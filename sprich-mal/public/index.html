@@ -210,10 +210,13 @@ async function openSocket(recent){
   const {token,model}=await api('token',{level:$('level').value,recent});
   return new Promise((res,rej)=>{
     const w=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token='+encodeURIComponent(token));
+    let settled=false;
+    const timer=setTimeout(()=>{if(!settled){settled=true;try{w.close()}catch(e){}rej(new Error('Live timeout: server tidak menyelesaikan setup dalam 18 detik.'))}},18000);
+    w.onerror=()=>{if(!settled){settled=true;clearTimeout(timer);rej(new Error('WebSocket gagal tersambung ke Gemini Live.'))}};
     w.onopen=()=>w.send(JSON.stringify({setup:{model}}));
     w.onmessage=async e=>{
       const m=JSON.parse(typeof e.data==='string'?e.data:await e.data.text());
-      if(m.setupComplete){clearTimeout(timer);w.ready=true;res(w);return}
+      if(m.setupComplete){clearTimeout(timer);settled=true;w.ready=true;res(w);return}
       if(m.goAway&&w===ws){reconnect(true);return}
       if(w!==ws)return;
       const c=m.serverContent;if(!c)return;
@@ -222,7 +225,7 @@ async function openSocket(recent){
       (c.modelTurn?.parts||[]).forEach(p=>p.inlineData&&play(p.inlineData.data));
       if(c.turnComplete)flush();
     };
-    w.onclose=e=>{clearTimeout(timer);if(!w.ready){rej(new Error(e.reason||'kode '+e.code));return}if(w===ws&&callOn)reconnect(false)};
+    w.onclose=e=>{clearTimeout(timer);if(!w.ready){if(!settled){settled=true;rej(new Error(e.reason||'kode '+e.code))}return}if(w===ws&&callOn)reconnect(false)};
   });
 }
 async function reconnect(soft){
