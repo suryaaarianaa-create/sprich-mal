@@ -1,5 +1,5 @@
 const http=require('http'),fs=require('fs'),path=require('path');
-const KEYS=[process.env.GEMINI_API_KEY_2,process.env.GEMINI_API_KEY].filter((v,i,a)=>v&&a.indexOf(v)===i);
+const KEYS=[process.env.GEMINI_API_KEY_2,process.env.GEMINI_API_KEY,process.env.GEMINI_API_KEY_3,process.env.GEMINI_API_KEY_4,...String(process.env.GEMINI_API_KEYS||'').split(',')].map(v=>String(v||'').trim()).filter((v,i,a)=>v&&a.indexOf(v)===i);
 const CHAT=process.env.CHAT_MODEL||'gemini-4-hydrogen';
 const TTS=process.env.TTS_MODEL||'gemini-3.8-flash-lite-tts';
 const VOICE=process.env.VOICE||'Kore';
@@ -55,7 +55,7 @@ async function fetchWithRetry(url,options={},attempts=1){
       const message=body.error?.message||response.statusText||String(response.status);
       const error=new Error(message);error.status=response.status;
       // Daily/provider quota cannot recover after a short retry; retrying only burns more quota.
-      if(response.status===429&&/quota exceeded|free.?tier|requests per day|billing details|per day limit/i.test(message))error.noRetry=true;
+      if((response.status===429||response.status===403)&&/quota|free.?tier|requests per|billing|per day|rate.?limit|resource.?exhausted/i.test(message))error.noRetry=true;
       if(error.noRetry||![408,429,500,502,503,504].includes(response.status)||attempt===attempts-1)throw error;
       last=error;
       const retryAfter=Number(response.headers.get('retry-after'));
@@ -77,7 +77,7 @@ async function geminiFetch(url,init={}){
     try{return await fetchWithRetry(url,{...init,headers:{...(init.headers||{}),'x-goog-api-key':KEYS[i]}})}
     catch(error){
       last=error;
-      const quota=error.status===429||error.status===403&&/quota|rate.?limit|billing/i.test(error.message||'')||error.noRetry;
+      const quota=error.status===429||error.status===403&&/quota|rate.?limit|billing|resource.?exhausted/i.test(error.message||'')||error.noRetry;
       const transient=[408,500,502,503,504].includes(error.status)||error.name==='AbortError'||/abort|timeout|timed out|fetch failed|network/i.test(error.message||'');
       // GEMINI_API_KEY_2 stays primary, but a stalled or temporarily unavailable provider must not block the backup key.
       if(!(quota||transient)||i===KEYS.length-1)throw error;
@@ -198,7 +198,7 @@ const routes={
     return {audio:buf.toString('base64')};
   }
 };
-async function handler(req,res){
+// Per-instance backpressure: limits bursts on warm serverless instances. This is not a global quota or billing limit.\nlet activeAiRequests=0;const waitingAiRequests=[];\nasync function runAiLimited(task){\n  if(activeAiRequests>=4){if(waitingAiRequests.length>=12)throw Object.assign(new Error('Lena sedang menerima banyak permintaan. Tunggu sebentar lalu coba lagi.'),{status:503});await new Promise(resolve=>waitingAiRequests.push(resolve));}\n  activeAiRequests++;try{return await task()}finally{activeAiRequests--;const next=waitingAiRequests.shift();if(next)next()}\n}\nasync function handler(req,res){
   const send=(code,body,type='application/json')=>{res.writeHead(code,{'content-type':type});res.end(body)};
   if(req.method==='GET')return send(200,fs.readFileSync(path.join(__dirname,'public/index.html')),'text/html; charset=utf-8');
   const fn=req.url.replace('/api/','');
@@ -208,7 +208,7 @@ async function handler(req,res){
   else for await(const c of req){raw+=c;if(raw.length>(fn==='stt'?3000000:30000))break}
   if(raw.length>(fn==='stt'?3000000:30000))return send(413,JSON.stringify({error:'Permintaan terlalu besar.'}));
   let input;try{input=JSON.parse(raw||'{}')}catch(e){return send(400,JSON.stringify({error:'Format JSON tidak valid.'}));}
-  try{send(200,JSON.stringify(await routes[fn](input)))}
+  try{send(200,JSON.stringify(await runAiLimited(()=>routes[fn](input))))}
   catch(e){console.error(e.message);const status=e.status===400?400:([408,429,500,502,503,504].includes(e.status)?e.status:500);send(status,JSON.stringify({error:fn==='token'?'Live gagal: '+String(e.message).slice(0,200):String(e.message||'AI lagi bermasalah').slice(0,240)}))}
 }
 module.exports=handler;
