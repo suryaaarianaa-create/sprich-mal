@@ -198,7 +198,13 @@ const routes={
     return {audio:buf.toString('base64')};
   }
 };
-// Per-instance backpressure: limits bursts on warm serverless instances. This is not a global quota or billing limit.\nlet activeAiRequests=0;const waitingAiRequests=[];\nasync function runAiLimited(task){\n  if(activeAiRequests>=4){if(waitingAiRequests.length>=12)throw Object.assign(new Error('Lena sedang menerima banyak permintaan. Tunggu sebentar lalu coba lagi.'),{status:503});await new Promise(resolve=>waitingAiRequests.push(resolve));}\n  activeAiRequests++;try{return await task()}finally{activeAiRequests--;const next=waitingAiRequests.shift();if(next)next()}\n}\nasync function handler(req,res){
+// Per-instance backpressure: limits bursts on warm serverless instances. This is not a global quota or billing limit.
+let activeAiRequests=0;const waitingAiRequests=[];
+async function runAiLimited(task){
+  if(activeAiRequests>=4){if(waitingAiRequests.length>=12)throw Object.assign(new Error('Lena sedang menerima banyak permintaan. Tunggu sebentar lalu coba lagi.'),{status:503});await new Promise(resolve=>waitingAiRequests.push(resolve));}
+  activeAiRequests++;try{return await task()}finally{activeAiRequests--;const next=waitingAiRequests.shift();if(next)next()}
+}
+async function handler(req,res){
   const send=(code,body,type='application/json')=>{res.writeHead(code,{'content-type':type});res.end(body)};
   if(req.method==='GET')return send(200,fs.readFileSync(path.join(__dirname,'public/index.html')),'text/html; charset=utf-8');
   const fn=req.url.replace('/api/','');
