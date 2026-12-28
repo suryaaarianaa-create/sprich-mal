@@ -70,15 +70,15 @@ function add(tag,text,box,cls){const e=document.createElement(tag);e.textContent
 async function api(n,b){
   const payload=JSON.stringify({level:$('level').value,...b,mission,mood,slow,voice:(mission&&mission.v)||$('voice').value,topic:$('topic').value,review:(n==='token'||!history.length)?pick():[]});
   let last;
-  for(let attempt=0;attempt<2;attempt++){
+  for(let attempt=0;attempt<3;attempt++){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),58000);
     try{
       const r=await fetch('/api/'+n,{method:'POST',headers:{'content-type':'application/json'},body:payload,signal:controller.signal});
       const j=await r.json().catch(()=>({}));
       if(r.ok)return j;
       const e=new Error(j.error||('Server error '+r.status));e.status=r.status;
-      if(r.status===429&&/quota exceeded|free.?tier|requests per day|billing details|per day limit/i.test(e.message)){e.noRetry=true;e.message='Kuota AI Gemini untuk hari ini sudah habis. Coba lagi setelah kuota direset atau gunakan API key dengan kuota aktif.';}
-      if(e.noRetry||![408,429,500,502,503,504].includes(r.status)||attempt===1)throw e;
+      if((r.status===429||r.status===403)&&/quota|free.?tier|requests per|billing|per day|rate.?limit|resource.?exhausted/i.test(e.message)){e.noRetry=true;e.message='Kuota/rate limit Gemini sedang tercapai. Sistem sudah mencoba jalur cadangan; cek kuota atau aktifkan billing/API key tambahan.';}
+      if(e.noRetry||![408,429,500,502,503,504].includes(r.status)||attempt===2)throw e;
       last=e;
       const retryAfter=Number(r.headers.get('retry-after'));
       await new Promise(resolve=>setTimeout(resolve,retryAfter>0?Math.min(retryAfter*1000,15000):1000*2**attempt+Math.random()*300));
@@ -213,7 +213,7 @@ async function openSocket(recent){
     w.onopen=()=>w.send(JSON.stringify({setup:{model}}));
     w.onmessage=async e=>{
       const m=JSON.parse(typeof e.data==='string'?e.data:await e.data.text());
-      if(m.setupComplete){w.ready=true;res(w);return}
+      if(m.setupComplete){clearTimeout(timer);w.ready=true;res(w);return}
       if(m.goAway&&w===ws){reconnect(true);return}
       if(w!==ws)return;
       const c=m.serverContent;if(!c)return;
@@ -222,7 +222,7 @@ async function openSocket(recent){
       (c.modelTurn?.parts||[]).forEach(p=>p.inlineData&&play(p.inlineData.data));
       if(c.turnComplete)flush();
     };
-    w.onclose=e=>{if(!w.ready){rej(new Error(e.reason||'kode '+e.code));return}if(w===ws&&callOn)reconnect(false)};
+    w.onclose=e=>{clearTimeout(timer);if(!w.ready){rej(new Error(e.reason||'kode '+e.code));return}if(w===ws&&callOn)reconnect(false)};
   });
 }
 async function reconnect(soft){
@@ -237,7 +237,7 @@ async function reconnect(soft){
       const old=ws;ws=nw;if(old&&old!==nw)try{old.close()}catch(e){}
       await startMic().catch(()=>{});
       $('status').textContent='Tersambung lagi. Lanjut ngomong!';break;
-    }catch(e){await wait(n<3?1500*(n+1):6000)}
+    }catch(e){if(/quota|rate.?limit|resource.?exhausted|billing|free.?tier/i.test(e.message||'')){hang('Kuota Gemini sedang habis/terbatas. Riwayat obrolan tetap tersimpan di perangkat; coba lagi setelah kuota tersedia.');break;}await wait(Math.min(15000,1500*Math.pow(2,Math.min(n,3)))+Math.random()*500)}
   }
   reconnecting=false;
 }
