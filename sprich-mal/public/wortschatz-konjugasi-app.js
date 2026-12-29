@@ -47,5 +47,12 @@ function render(){
 host.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>{kind=b.dataset.kind;host.querySelectorAll('[data-kind]').forEach(x=>x.classList.toggle('active',x===b));page=0;render()}));
 ['ce-q','ce-level','ce-type'].forEach(id=>$('#'+id).addEventListener(id==='ce-q'?'input':'change',()=>{page=0;render()}));
 $('#ce-prev').onclick=()=>{page--;render()};$('#ce-next').onclick=()=>{page++;render()};
-fetch('/wortschatz-konjugasi-data.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(rows=>{data=Array.isArray(rows)?rows:[];render()}).catch(()=>{$('#ce-count').textContent='Database belum tersedia';$('#ce-results').innerHTML='<div class="ce-empty">Data konjugasi belum berhasil dimuat. Coba muat ulang halaman setelah pembaruan selesai.</div>'});
+function loadRows(rows){
+ const dict=window.SPRICH_WORTSCHATZ_DATABASE||{};
+ const all=Object.values(dict).flatMap(v=>Array.isArray(v)?v:[]);
+ const byWord=new Map(all.map(v=>[String(v.Deutsch||v['Bahasa Jerman']||'').toLocaleLowerCase('de'),v]));
+ data=(Array.isArray(rows)?rows:[]).map(v=>{const d=byWord.get(v.word.toLocaleLowerCase('de'))||{};return {...v,meaning:d['Bahasa Indonesia']||d['Arti Bahasa Indonesia']||'',level:d.Level||d.Level||'',example:d['Contoh DE']||d['Contoh Kalimat (DE)']||'',translation:d['Contoh ID']||d['Terjemahan Contoh (ID)']||''}});render();
+}
+if(Array.isArray(window.SPRICH_KONJUGASI_DATABASE))loadRows(window.SPRICH_KONJUGASI_DATABASE);
+else document.addEventListener('sprich:konjugasi-ready',()=>loadRows(window.SPRICH_KONJUGASI_DATABASE),{once:true});
 })();
